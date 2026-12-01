@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v12';
+const VERSION='2026-12-01-v13';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -151,6 +151,12 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 .mc-title{font-size:18px;font-weight:600;margin-bottom:7px;letter-spacing:.5px}
 .mc-desc{font-size:13px;color:var(--text2);line-height:1.6}
 .mc-arrow{float:right;color:var(--text3);font-size:18px;margin-top:-30px}
+/* ── 后台：联考 / 校考 数据切换 ── */
+.type-switch{display:inline-flex;gap:6px;margin-left:14px;vertical-align:middle}
+.type-switch button{font-size:12px;padding:5px 16px;border-radius:999px;border:1px solid var(--border);
+  background:#fff;color:var(--text2);cursor:pointer;transition:.15s;font-family:inherit}
+.type-switch button:hover{border-color:#B45309;color:#B45309}
+.type-switch button.active{background:#B45309;color:#fff;border-color:#B45309;font-weight:600}
 </style>
 </head>
 <body>
@@ -237,7 +243,7 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <div id="channelInfo" style="padding:10px 16px 16px;font-size:11px;color:var(--text3);letter-spacing:.3px">版本 2026.11.16</div>
 </div>
 <div class="main">
-<div class="topbar"><span class="title">学员登记数据</span><span class="time" id="liveTime"></span></div>
+<div class="topbar"><span class="title" id="topTitle">联考登记数据</span><span class="type-switch" id="typeSwitch"><button type="button" data-type="liankao" onclick="switchType('liankao')">联考</button><button type="button" data-type="xiaokao" onclick="switchType('xiaokao')">校考</button></span><span class="time" id="liveTime"></span></div>
 <div class="content">
 <!-- 登记数据面板 -->
 <div class="panel active" id="panelData">
@@ -527,18 +533,23 @@ function loadXLSX(){
 
 const FIELDS=[['姓名','name'],['性别','gender'],['出生年月','birthday'],['文化成绩','culture_score'],['联考成绩','repeat_score'],['选报班级','class_type'],['原画室','origin_studio'],['宿舍房型','dorm_type'],['宿舍房间号','dorm_room'],['宿舍床位','dorm_bed'],['身份证号码','id_card'],['学生电话','phone'],['父亲姓名','father_name'],['父亲电话','father_phone'],['母亲姓名','mother_name'],['母亲电话','mother_phone'],['高中官方全名','high_school'],['所在地级市','city'],['学习时长','study_duration'],['报到日期（起）','start_date'],['报到日期（止）','end_date'],['家庭住址-省','province'],['家庭住址-市','home_city'],['家庭住址-县/区','district'],['过往病史','medical_history'],['确认人（学员）','confirm_student'],['监护人','confirm_guardian'],['确认日期','confirm_date']];
 
-const TABLE_COLS=['name','gender','birthday','class_type','origin_studio','high_school','city','phone','id_card','dorm_type','dorm_room','dorm_bed','father_name','father_phone','mother_name','mother_phone','culture_score','repeat_score','study_duration','start_date','end_date','province','home_city','district','medical_history','confirm_student','confirm_guardian','confirm_date','created_at'];
-const TABLE_CN=['姓名','性别','出生年月','班型','原画室','高中','城市','电话','身份证','宿舍房型','房间号','床位','父亲','父亲电话','母亲','母亲电话','文化成绩','复读分','学习时长','报到起','报到止','省','市','县/区','病史','确认人','监护人','确认日期','提交时间'];
-// 校考模式：去掉「复读分」列、在「班型」后插入「是否本画室学生」列（带幂等判断，重复执行不会叠加）
-if(MODE==='xiaokao'){
-  const _ri=TABLE_COLS.indexOf('repeat_score');
-  if(_ri>=0){TABLE_COLS.splice(_ri,1);TABLE_CN.splice(_ri,1);}
-  if(TABLE_COLS.indexOf('is_own_student')<0){
-    const _ci=TABLE_COLS.indexOf('class_type')+1;
-    TABLE_COLS.splice(_ci,0,'is_own_student');
-    TABLE_CN.splice(_ci,0,'是否本画室学生');
+const TABLE_COLS_BASE=['name','gender','birthday','class_type','origin_studio','high_school','city','phone','id_card','dorm_type','dorm_room','dorm_bed','father_name','father_phone','mother_name','mother_phone','culture_score','repeat_score','study_duration','start_date','end_date','province','home_city','district','medical_history','confirm_student','confirm_guardian','confirm_date','created_at'];
+const TABLE_CN_BASE=['姓名','性别','出生年月','班型','原画室','高中','城市','电话','身份证','宿舍房型','房间号','床位','父亲','父亲电话','母亲','母亲电话','文化成绩','复读分','学习时长','报到起','报到止','省','市','县/区','病史','确认人','监护人','确认日期','提交时间'];
+// 列结构随时可重建：后台在同一个页面里切换「联考 / 校考」，切换时重新生成一遍，
+// 避免在基础数组上反复 splice 造成列越切越多或顺序错乱。
+let TABLE_COLS=[],TABLE_CN=[];
+function rebuildCols(){
+  TABLE_COLS=TABLE_COLS_BASE.slice();
+  TABLE_CN=TABLE_CN_BASE.slice();
+  if(MODE==='xiaokao'){
+    const ri=TABLE_COLS.indexOf('repeat_score');
+    if(ri>=0){TABLE_COLS.splice(ri,1);TABLE_CN.splice(ri,1);}   // 校考无联考成绩
+    const ci=TABLE_COLS.indexOf('class_type')+1;
+    TABLE_COLS.splice(ci,0,'is_own_student');                    // 校考专属列
+    TABLE_CN.splice(ci,0,'是否本画室学生');
   }
 }
+rebuildCols();
 // 导出表头：联考 22 列；校考在「变更宿舍」后插入「是否本画室学生」
 function exportHeaders(){
   // 校考无「联考成绩」，对应的「是否复读生」「复读分数」两列一并去掉，改列「是否本画室学生」
@@ -750,6 +761,7 @@ let allRecords=[];
 let selected=new Set();
 
 async function startAdmin(){
+  syncTypeUI();                       // 同步「联考/校考」切换按钮与标题
   updateClock();setInterval(updateClock,1000);
   await loadRecords();
   setInterval(()=>{if(!editingId)loadRecords()},15000);
@@ -1232,6 +1244,37 @@ async function clearAll(){
 }
 
 // ═══════════ 面板切换 ═══════════
+// ── 后台：同一页面切换「联考 / 校考」数据（地址不变，只换数据源与列结构）──
+function syncTypeUI(){
+  const cur=MODE||'liankao';
+  const cfg=DATA_SOURCE[cur]||DATA_SOURCE.liankao;
+  const btns=document.querySelectorAll('#typeSwitch button');
+  for(let i=0;i<btns.length;i++)btns[i].classList.toggle('active',btns[i].getAttribute('data-type')===cur);
+  const tt=document.getElementById('topTitle');
+  if(tt)tt.textContent=cfg.label+'登记数据';
+  document.title=cfg.label+'登记后台 · 姜浩张超画室';
+}
+
+function switchType(t){
+  if(!DATA_SOURCE[t]||t===(MODE||'liankao'))return;
+  const label=DATA_SOURCE[t].label;
+  if(!confirm('切换到「'+label+'」数据？\n当前页面的筛选与勾选状态会重置。'))return;
+  MODE=t;
+  try{history.replaceState(null,'',location.pathname+'?type='+t+location.hash)}catch(e){}
+  rebuildCols();                       // 列结构按新模式重建
+  PENDING_KEY='enrollment_pending_'+t;
+  DRAFT_KEY='enrollment_draft_'+t;
+  TRASH_KEY='enrollment_trash_'+t;
+  HIST_KEY='enrollment_history_'+t;
+  allDataCache=null;cacheTimestamp=0;
+  syncTypeUI();
+  switchPanel('data');
+  loadRecords().then(function(){
+    try{renderTable()}catch(e){console.warn('[切换] 重绘失败',e)}
+    toast('已切换到'+label+'数据');
+  });
+}
+
 function switchPanel(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
