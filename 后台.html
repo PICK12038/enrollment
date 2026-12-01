@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v13';
+const VERSION='2026-12-01-v14';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -157,6 +157,84 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
   background:#fff;color:var(--text2);cursor:pointer;transition:.15s;font-family:inherit}
 .type-switch button:hover{border-color:#B45309;color:#B45309}
 .type-switch button.active{background:#B45309;color:#fff;border-color:#B45309;font-weight:600}
+
+/* ══════════════ 后台视觉规范 v2 ══════════════ */
+.admin-body{background:#F7F6F3}
+.sidebar{width:200px;background:#fff;border-right:1px solid #EEEAE2;padding:0 0 12px}
+.sidebar .brand{padding:20px 20px 16px;font-size:14px;letter-spacing:2px;color:#B45309;font-weight:700;border-bottom:1px solid #F4F0E8;margin-bottom:10px}
+.sidebar .nav-item{padding:10px 20px;font-size:13px;border-radius:0 8px 8px 0;margin-right:10px;border-left:3px solid transparent}
+.sidebar .nav-item:hover{background:#FBF7F0;color:#B45309}
+.sidebar .nav-item.active{background:#FDF4E7;color:#B45309;border-left-color:#B45309;font-weight:600}
+#channelInfo{padding:14px 20px;font-size:11px;color:#A8A29E;line-height:1.6}
+.main{background:#F7F6F3}
+.topbar{height:56px;padding:0 24px;background:#fff;border-bottom:1px solid #EEEAE2}
+.topbar .title{font-size:15px;font-weight:600;letter-spacing:.5px}
+.content{padding:18px 24px 28px}
+
+/* KPI 卡：四格一体，去掉原先四个独立小卡片的碎片感 */
+.kpi-card{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #EEEAE2;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.kpi{padding:15px 20px;border-right:1px solid #F4F0E8}
+.kpi:last-child{border-right:none}
+.kpi-label{font-size:12px;color:#8C8579;letter-spacing:.5px;margin-bottom:7px}
+.kpi-value{font-size:27px;font-weight:700;line-height:1;color:#1F2937;font-variant-numeric:tabular-nums}
+
+/* 班级胶囊 */
+.class-strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.cchip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #EEEAE2;border-radius:10px;padding:7px 12px;font-size:12.5px;color:#57534E;transition:.15s;max-width:300px}
+.cchip:hover{border-color:#E0B98A;background:#FFFBF5}
+.cchip-n{color:#8C8579;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cchip-v{font-weight:700;color:#B45309;font-variant-numeric:tabular-nums}
+
+/* 工具栏 */
+.toolbar{background:#fff;border:1px solid #EEEAE2;border-radius:14px 14px 0 0;padding:12px 16px;gap:10px}
+.toolbar input,.toolbar select{height:34px;border:1px solid #E7E2D8;border-radius:9px;background:#FCFBF8;font-size:13px;padding:0 12px}
+.toolbar input:focus,.toolbar select:focus{border-color:#C98A4B;box-shadow:0 0 0 3px rgba(180,83,9,.09);background:#fff}
+.toolbar button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #E7E2D8;font-size:12.5px;background:#fff;color:#44403C}
+.toolbar button:hover{border-color:#C98A4B;color:#B45309;background:#FFFBF5}
+.toolbar button.primary{background:#B45309;border-color:#B45309;color:#fff}
+.toolbar button.primary:hover{background:#97430A;border-color:#97430A;color:#fff}
+.toolbar button.danger{color:#B91C1C;border-color:transparent;background:transparent}
+.toolbar button.danger:hover{background:#FEF2F2;border-color:#FECACA}
+.toolbar .count{font-size:12.5px;color:#8C8579}
+
+/* 表格：表头吸顶、行距放宽、悬停高亮 */
+.table-wrap{border:1px solid #EEEAE2;border-top:none;border-radius:0 0 14px 14px;max-height:64vh}
+table.admin-table{font-size:13px}
+table.admin-table thead th{background:#F8F6F1;font-size:12px;color:#78716C;padding:11px 12px;border-bottom:1px solid #EAE3D6;letter-spacing:.3px;text-transform:none}
+table.admin-table tbody td{padding:10px 12px;border-bottom:1px solid #F5F1E9;color:#3F3A34}
+table.admin-table tbody tr:nth-child(even){background:#FCFBF8}
+table.admin-table tbody tr:hover{background:#FFF8EC}
+table.admin-table tbody tr.row-selected{background:#FDF0DC!important}
+table.admin-table tbody tr.row-selected:nth-child(even){background:#FDF0DC!important}
+.empty-state{color:#A8A29E;font-size:13.5px;padding:70px 20px}
+.pager button{border-radius:8px;border-color:#E7E2D8}
+.pager button:hover{border-color:#C98A4B;color:#B45309;background:#FFFBF5}
+
+/* 响应式 */
+@media(max-width:1100px){
+  .sidebar{width:168px}
+  .kpi-value{font-size:23px}
+}
+@media(max-width:860px){
+  .kpi-card{grid-template-columns:repeat(2,1fr)}
+  .kpi:nth-child(2){border-right:none}
+  .kpi:nth-child(1),.kpi:nth-child(2){border-bottom:1px solid #F4F0E8}
+  .content{padding:14px 14px 24px}
+}
+/* 手机端：侧边栏原本直接隐藏，导致无法切换面板 —— 改为顶部横向导航条 */
+@media(max-width:768px){
+  .admin-body{flex-direction:column}
+  .sidebar{display:flex;flex-direction:row;width:100%;overflow-x:auto;border-right:none;border-bottom:1px solid #EEEAE2;padding:0 8px;gap:2px;flex-shrink:0}
+  .sidebar .brand{display:none}
+  .sidebar .nav-item{padding:12px 14px;white-space:nowrap;border-left:none;border-bottom:3px solid transparent;margin-right:0;border-radius:0;font-size:13px;flex-shrink:0}
+  .sidebar .nav-item.active{border-left:none;border-bottom-color:#B45309;background:transparent}
+  #channelInfo{display:none}
+  .topbar{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
+  .topbar .title{font-size:14px}
+  .type-switch{margin-left:0}
+  .kpi-value{font-size:22px}
+  .kpi{padding:12px 14px}
+}
 </style>
 </head>
 <body>
@@ -247,27 +325,17 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <div class="content">
 <!-- 登记数据面板 -->
 <div class="panel active" id="panelData">
-<div class="stats">
-<div class="stat" style="border-left:3px solid var(--brand)"><div class="label">总登记数</div><div class="value" id="statTotal">0</div></div>
-<div class="stat" style="border-left:3px solid var(--blue)"><div class="label">今日新增</div><div class="value" id="statToday" style="color:var(--blue)">0</div></div>
-<div class="stat" style="border-left:3px solid var(--green)"><div class="label">历史累计</div><div class="value" id="statHistAll" style="color:var(--green)">0</div></div>
-<div class="stat" style="border-left:3px solid var(--red)"><div class="label">操作记录</div><div class="value" id="statHist" style="color:var(--red)">0</div></div>
+<div class="kpi-card">
+<div class="kpi"><div class="kpi-label">总登记数</div><div class="kpi-value" id="statTotal">0</div></div>
+<div class="kpi"><div class="kpi-label">今日新增</div><div class="kpi-value" id="statToday" style="color:var(--blue)">0</div></div>
+<div class="kpi"><div class="kpi-label">历史累计</div><div class="kpi-value" id="statHistAll" style="color:var(--green)">0</div></div>
+<div class="kpi"><div class="kpi-label">操作记录</div><div class="kpi-value" id="statHist" style="color:var(--red)">0</div></div>
 </div>
-<div class="stats" style="margin-top:8px">
-<div class="stat"><div class="label">VIP</div><div class="value" id="statVIP">0</div></div>
-<div class="stat"><div class="label">港澳台</div><div class="value" id="statGAT">0</div></div>
-<div class="stat"><div class="label">定制班</div><div class="value" id="statDZ">0</div></div>
-<div class="stat"><div class="label">清央国</div><div class="value" id="statQY">0</div></div>
-<div class="stat"><div class="label">超能班</div><div class="value" id="statCN">0</div></div>
-<div class="stat"><div class="label">超重班</div><div class="value" id="statCZ">0</div></div>
-<div class="stat"><div class="label">全能班</div><div class="value" id="statQN">0</div></div>
-<div class="stat"><div class="label">华侨班</div><div class="value" id="statHQ">0</div></div>
-<div class="stat"><div class="label">京杭班</div><div class="value" id="statJH">0</div></div>
-</div>
+<div class="class-strip" id="classStats"></div>
 <div class="toolbar">
 <input type="text" id="searchInput" placeholder="搜姓名/城市/学校/电话/身份证/宿舍号..." oninput="debounceSearch()" autocomplete="off" style="position:relative;width:240px">
 <div id="citySuggest" style="display:none;position:absolute;top:40px;left:0;background:#fff;border:1px solid var(--border);border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:50;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
-<select id="classFilter" onchange="debounceSearch()"><option value="">全部班型</option><option value="VIP">VIP</option><option value="港澳台">港澳台</option><option value="定制班">定制班</option><option value="清央国">清央国</option><option value="超能班">超能班</option><option value="超重班">超重班</option><option value="全能班">全能班</option><option value="丰泰班">丰泰班</option><option value="南山湖">南山湖</option><option value="华侨班">华侨班</option><option value="京杭班">京杭班</option></select>
+<select id="classFilter" onchange="debounceSearch()"><option value="">全部班型</option></select>
 <button onclick="clearSearch()" title="清空搜索" style="padding:4px 8px">&#x2715; 清空</button>
 <span class="spacer"></span>
 <span class="count" id="recordCount">共 0 条</span>
@@ -909,6 +977,30 @@ async function loadRecords(){
   }catch(e){console.error(e)}
 }
 
+// 班级分布：按当前模式的班型清单渲染（联考 10 个 / 校考 7 个），切模式自动跟着变
+function renderClassStats(){
+  const el=document.getElementById('classStats');
+  if(!el)return;
+  const cfg=MODES[MODE]||MODES.liankao;
+  const counts={};
+  allRecords.forEach(function(r){const k=r.class_type||'';if(k)counts[k]=(counts[k]||0)+1;});
+  el.innerHTML=cfg.classes.map(function(c){
+    return '<span class="cchip" title="'+esc(c)+'"><span class="cchip-n">'+esc(c)+'</span><span class="cchip-v">'+(counts[c]||0)+'</span></span>';
+  }).join('');
+}
+
+// 班型筛选下拉：同样按模式渲染
+function renderClassFilter(){
+  const sel=document.getElementById('classFilter');
+  if(!sel)return;
+  const cfg=MODES[MODE]||MODES.liankao;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">全部班型</option>'+cfg.classes.map(function(c){
+    return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>';
+  }).join('');
+  sel.value=(cfg.classes.indexOf(cur)>=0)?cur:'';
+}
+
 function renderTable(){
   const total=allRecords.length;
   const today=new Date().toISOString().slice(0,10);
@@ -918,15 +1010,7 @@ function renderTable(){
   document.getElementById('statToday').textContent=todayCount;
   document.getElementById('statHistAll').textContent=total+getTrash().length;
   document.getElementById('statHist').textContent=getHistory().length;
-  document.getElementById('statVIP').textContent=countByClass('VIP');
-  document.getElementById('statGAT').textContent=countByClass('港澳台');
-  document.getElementById('statDZ').textContent=countByClass('定制班');
-  document.getElementById('statQY').textContent=countByClass('清央国');
-  document.getElementById('statCN').textContent=countByClass('超能班');
-  document.getElementById('statCZ').textContent=countByClass('超重班');
-  document.getElementById('statQN').textContent=countByClass('全能班');
-  document.getElementById('statHQ').textContent=countByClass('华侨班');
-  document.getElementById('statJH').textContent=countByClass('京杭班');
+  renderClassStats();
   document.getElementById('statHist').textContent=getHistory().length;
   document.getElementById('recordCount').textContent='共 '+total+' 条';
 
@@ -1253,6 +1337,7 @@ function syncTypeUI(){
   const tt=document.getElementById('topTitle');
   if(tt)tt.textContent=cfg.label+'登记数据';
   document.title=cfg.label+'登记后台 · 姜浩张超画室';
+  try{renderClassFilter()}catch(e){}   // 班型筛选下拉跟着类型换
 }
 
 function switchType(t){
