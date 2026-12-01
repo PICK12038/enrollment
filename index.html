@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v27';
+const VERSION='2026-12-01-v28';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -846,7 +846,9 @@ rebuildCols();
 // 导出表头：联考 22 列；校考在「变更宿舍」后插入「是否本画室学生」
 function exportHeaders(){
   // 校考无「联考成绩」，对应的「是否复读生」「复读分数」两列一并去掉，改列「是否本画室学生」
-  if(MODE==='xiaokao')return ['序号','姓名','性别','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','是否本画室学生','备注'];
+  // 校考：与「2027届校考学生总名单.xlsx」列序一致（23 列）。
+  // 「是否复读生」「复读分数」在校考表单中已移除，导出保留列位、值为空，便于老师按需手填。
+  if(MODE==='xiaokao')return ['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系方式','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','本校/外校','备注'];
   return ['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
 }
 // 提交结果 / 详情弹窗的字段清单（校考追加「联考是否本画室学生」）
@@ -1586,10 +1588,14 @@ async function batchExport(){
   const recs=getSelected();if(!recs.length){alert('请先勾选');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
   const headers=exportHeaders();
-  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return MODE==='xiaokao'?[i+1,r.name||'',r.gender||'',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.is_own_student||''),(r.origin_studio||'').trim()]:[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
-  rows.unshift(headers);const ws=XLSX.utils.aoa_to_sheet(rows);const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:U1':'A1:V1'));
-  for(let c=range.s.c;c<=range.e.c;c++){const cell=XLSX.utils.encode_cell({r:0,c:c});if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}}}
-  ws['!cols']=(MODE==='xiaokao'?[6,8,6,18,10,12,12,10,13,20,30,8,13,8,13,8,8,10,8,10,8]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
+  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return MODE==='xiaokao'?[i+1,r.name||'',r.gender||'','',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()]:[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
+  rows.unshift(headers);
+  if(MODE==='xiaokao')rows.unshift(['2027届校考学生总名单']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  if(MODE==='xiaokao'){ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:22}}];const _tc=XLSX.utils.encode_cell({r:0,c:0});if(ws[_tc])ws[_tc].s={font:{bold:true,sz:22},alignment:{horizontal:'center',vertical:'center'}};}
+  const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:W1':'A1:V1'));
+  for(let c=range.s.c;c<=range.e.c;c++){const _hr=(MODE==='xiaokao')?1:0;const cell=XLSX.utils.encode_cell({r:_hr,c:c});if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}}}
+  ws['!cols']=(MODE==='xiaokao'?[6,9,6,10,18,10,12,12,10,14,20,30,10,9,13,9,13,8,8,10,9,10,10]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'选中数据');XLSX.writeFile(wb,TYPE_LABEL()+'_选中_'+recs.length+'条_'+new Date().toISOString().slice(0,10)+'.xlsx');
   logHistory('批量导出','导出'+recs.length+'条');toast('已导出'+recs.length+'条');
 }
@@ -1619,17 +1625,24 @@ async function exportExcel(){
   const rows=allRecords.map((r,i)=>{
     const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');
     const birthdayFmt=formatBirthday(r.birthday);
-    if(MODE==='xiaokao')return [i+1,r.name||'',r.gender||'',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.is_own_student||''),(r.origin_studio||'').trim()];
+    if(MODE==='xiaokao')return [i+1,r.name||'',r.gender||'','',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()];
     return [i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()];
   });
   rows.unshift(headers);
+  if(MODE==='xiaokao')rows.unshift(['2027届校考学生总名单']);
   const ws=XLSX.utils.aoa_to_sheet(rows);
-  const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:U1':'A1:V1'));
+  if(MODE==='xiaokao'){
+    ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:22}}];
+    const _tc=XLSX.utils.encode_cell({r:0,c:0});
+    if(ws[_tc])ws[_tc].s={font:{bold:true,sz:22},alignment:{horizontal:'center',vertical:'center'}};
+  }
+  const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:W1':'A1:V1'));
   for(let c=range.s.c;c<=range.e.c;c++){
-    const cell=XLSX.utils.encode_cell({r:0,c:c});
+    const _hr=(MODE==='xiaokao')?1:0;
+    const cell=XLSX.utils.encode_cell({r:_hr,c:c});
     if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}};
   }
-  ws['!cols']=(MODE==='xiaokao'?[6,8,6,18,10,12,12,10,13,20,30,8,13,8,13,8,8,10,8,10,8]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
+  ws['!cols']=(MODE==='xiaokao'?[6,9,6,10,18,10,12,12,10,14,20,30,10,9,13,9,13,8,8,10,9,10,10]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'登记数据');
   XLSX.writeFile(wb,TYPE_LABEL()+'_登记数据_'+new Date().toISOString().slice(0,10)+'.xlsx');
   logHistory('导出Excel','导出 '+allRecords.length+' 条记录');
