@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v18';
+const VERSION='2026-12-01-v19';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -451,6 +451,7 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
 <div class="panel" id="panelFull">
 <div class="toolbar"><span class="count" id="fullCount">共 0 条</span><span id="fullSelectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="fullSelectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:5px 12px">&#x1F4E5; 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:5px 12px">&#x1F5D1; 删除选中</button><button onclick="clearFullSelect()" style="font-size:11px;padding:5px 12px">取消选中</button></span><span class="spacer"></span><button onclick="refreshFull()">&#x21bb; 刷新</button><button class="primary" onclick="exportFullData()">&#x1F4E5; 导出全部</button></div>
 <div class="table-wrap" style="max-height:70vh"><table class="admin-table"><thead id="fullHead"></thead><tbody id="fullBody"></tbody></table><div class="empty-state" id="fullEmpty">暂无数据</div></div>
+<div class="pager" id="fullPager"></div>
 </div>
 <!-- 数据校验面板 -->
 <div class="panel" id="panelCheck">
@@ -732,8 +733,7 @@ function FORM_FIELDS(){
   return out;
 }
 
-const EXPORT_COLS=['id','name','gender','isReread','high_school','city','birthday','start_date','class_type','phone','id_card','address','repeat_score','father_name','father_phone','mother_name','mother_phone','dorm_room','dorm_type','culture_score','changeroom','remark'];
-const EXPORT_CN=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
+// 导出列定义统一由 exportHeaders() 按模式生成（原 EXPORT_COLS / EXPORT_CN 两处未使用的常量已移除）
 
 const PER_PAGE=20;
 
@@ -788,6 +788,9 @@ function applyMode(){
     const os=own.querySelector('select');
     if(os)os.required=!!cfg.ownStudent;
   }
+  // 校考默认勾选「校考结束」
+  const s4=document.getElementById('s4');
+  if(s4)s4.checked=!!cfg.ownStudent;
   // 校考没有「联考成绩」：隐藏该项并清空，避免残留值被带进提交
   const rs=document.getElementById('repeatScoreField');
   if(rs){
@@ -1000,13 +1003,6 @@ function levenshtein(a,b){
 
 // 防抖搜索（200ms）
 function debounceSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(smartSearch,SEARCH_DEBOUNCE)}
-function clearSearch(){
-  document.getElementById('searchInput').value='';
-  document.getElementById('classFilter').value='';
-  document.getElementById('citySuggest').style.display='none';
-  allDataCache=null;cacheTimestamp=0;
-  loadRecords();logHistory('清空搜索','清空搜索条件');
-}
 
 // 智能搜索：缓存优先 + 客户端降级
 async function smartSearch(){
@@ -1175,8 +1171,11 @@ function clearFilters(){
   const c=document.getElementById('classFilter');if(c)c.value='';
   const f=document.getElementById('dateFrom');if(f)f.value='';
   const t=document.getElementById('dateTo');if(t)t.value='';
+  const sug=document.getElementById('citySuggest');if(sug)sug.style.display='none';
   sessionStorage.setItem('adminPage','1');
+  allDataCache=null;cacheTimestamp=0;
   loadRecords();
+  logHistory('清空筛选','清空搜索/班型/日期条件');
 }
 
 function renderClassStats(){
@@ -1206,7 +1205,6 @@ function renderTable(){
   const total=allRecords.length;
   const today=new Date().toISOString().slice(0,10);
   const todayCount=allRecords.filter(r=>(r.created_at||'').startsWith(today)).length;
-  const countByClass=c=>allRecords.filter(r=>r.class_type===c).length;
   document.getElementById('statTotal').textContent=total;
   document.getElementById('statToday').textContent=todayCount;
   document.getElementById('statHistAll').textContent=total+getTrash().length;
@@ -1279,24 +1277,60 @@ function clearFullSelect(){
 function renderFullTable(){
   const total=allRecords.length;
   document.getElementById('fullCount').textContent='共 '+total+' 条';
+  const cols=effCols();
+  const visSet=new Set(cols.map(function(x){return x.key}));
+  const arrow=function(k){return sortKey===k?(sortDir==='asc'?' &#x25B2;':' &#x25BC;'):''};
   const thead=document.getElementById('fullHead');
-  thead.innerHTML='<tr><th><input type="checkbox" id="fullSelectAll" onchange="toggleFullSelectAll()" title="全选/取消"></th><th>序号</th>'+TABLE_CN.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  thead.innerHTML='<tr><th><input type="checkbox" id="fullSelectAll" onchange="toggleFullSelectAll()" title="全选/取消"></th><th>序号</th>'
+    +cols.map(function(x){return '<th class="sortable" onclick="toggleSortFull(\''+x.key+'\')">'+x.cn+'<span class="arrow">'+arrow(x.key)+'</span></th>'}).join('')
+    +'</tr>';
   const tbody=document.getElementById('fullBody');
   const empty=document.getElementById('fullEmpty');
-  if(total===0){tbody.innerHTML='';empty.style.display='block';return}
+  const pagerEl=document.getElementById('fullPager');
+  if(total===0){tbody.innerHTML='';empty.style.display='block';if(pagerEl)pagerEl.innerHTML='';return}
   empty.style.display='none';
-  tbody.innerHTML=allRecords.map((r,i)=>{
+
+  // 分页：原先一次性渲染 900+ 条，改为每页 PER_PAGE 条
+  const fp=parseInt(sessionStorage.getItem('adminFullPage')||'1');
+  const list=sortedRecords(allRecords);
+  const pages=Math.ceil(total/PER_PAGE);
+  const page=Math.min(Math.max(1,fp),Math.max(1,pages));
+  const start=(page-1)*PER_PAGE;
+  const pageData=list.slice(start,start+PER_PAGE);
+
+  tbody.innerHTML=pageData.map(function(r,i){
     const checked=selected.has(r.id);
-    return '<tr class="'+(checked?'row-selected':'')+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="fullCheck" value="'+r.id+'" onchange="updateFullSelect()"'+(checked?' checked':'')+'></td><td style="text-align:center">'+(i+1)+'</td>'+TABLE_COLS.map((c,i)=>'<td>'+(c==='created_at'?formatTime(r[c]):esc(r[c]))+'</td>').join('')+'</tr>';
+    const rowIndex=start+i+1;
+    return '<tr class="'+(checked?'row-selected':'')+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="fullCheck" value="'+r.id+'" onchange="updateFullSelect()"'+(checked?' checked':'')+'></td><td style="text-align:center">'+rowIndex+'</td>'+TABLE_COLS.map(function(c){
+      if(!visSet.has(c))return '';
+      return '<td>'+(c==='created_at'?formatTime(r[c]):esc(r[c]))+'</td>';
+    }).join('')+'</tr>';
   }).join('');
+
+  if(pagerEl){
+    let ph='';
+    for(let i=1;i<=pages;i++){ph+='<button class="'+(i===page?'current':'')+'" onclick="fullGoPage('+i+')">'+i+'</button>'}
+    pagerEl.innerHTML=ph;
+  }
 }
+// 全部数据面板的排序：与登记数据共用 sortKey/sortDir，但刷新的是 full 表格
+function toggleSortFull(key){
+  if(sortKey===key)sortDir=(sortDir==='asc'?'desc':'asc');
+  else{sortKey=key;sortDir='asc';}
+  sessionStorage.setItem('adminFullPage','1');
+  renderFullTable();
+}
+function fullGoPage(p){sessionStorage.setItem('adminFullPage',p);renderFullTable()}
 // 全部数据独立导出（全字段原始数据，不按模板）
 async function exportFullData(){
   if(!allRecords.length){alert('暂无数据');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
-  const headers=TABLE_CN;
+  // 跟随列显示控制：屏幕上隐藏的字段不导出
+  const cols=effCols();
+  const headers=cols.map(function(x){return x.cn});
   const rows=allRecords.map((r,i)=>{
-    return TABLE_COLS.map(c=>{
+    return cols.map(function(x){
+      const c=x.key;
       if(c==='created_at')return formatTime(r[c]);
       return r[c]||'';
     });
@@ -1450,7 +1484,9 @@ function editRecord(id){
   EDIT_FIELDS.filter(f=>!(MODE==='xiaokao'&&f.name==='repeat_score')).forEach(f=>{
     const v=r[f.name]||'';
     if(f.type==='select'){
-      html+=`<div class="field" style="margin-bottom:8px"><label>${f.label}</label><select id="ef_${f.name}">${f.opts.map(o=>`<option value="${o}" ${v===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
+      // 班型下拉必须按当前类型取，否则在校考数据上点「修改」会列出联考班型，一保存就把类型写错
+      const opts=(f.name==='class_type')?((MODES[MODE]||MODES.liankao).classes):f.opts;
+      html+=`<div class="field" style="margin-bottom:8px"><label>${f.label}</label><select id="ef_${f.name}">${opts.map(o=>`<option value="${o}" ${v===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
     }else{
       html+=`<div class="field" style="margin-bottom:8px"><label>${f.label}</label><input type="text" id="ef_${f.name}" value="${escAttr(v)}">${f.hint?`<div class="hint">${f.hint}</div>`:''}</div>`;
     }
