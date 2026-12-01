@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v31';
+const VERSION='2026-12-01-v32';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -90,7 +90,10 @@ textarea{resize:vertical;min-height:80px;line-height:1.6}
 .admin-body{background:#F8F9FA;min-height:100vh;display:flex}
 .sidebar{width:180px;background:#fff;padding:24px 0;display:flex;flex-direction:column;flex-shrink:0}
 .sidebar .brand{padding:0 20px 20px;font-weight:600;font-size:14px;color:var(--text);letter-spacing:.5px}
-.sidebar .nav-item{padding:9px 20px;font-size:13px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .15s;border-left:2px solid transparent}
+.sidebar .nav-item{padding:9px 20px;font-size:13px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:9px;transition:all .15s;border-left:2px solid transparent}
+.nav-item svg{flex-shrink:0;opacity:.7;transition:opacity .15s}
+.nav-item:hover svg{opacity:1}
+.nav-item.active svg{opacity:1}
 .sidebar .nav-item:hover{color:var(--text);background:#F8F9FA}
 .sidebar .nav-item.active{color:var(--blue);font-weight:600;background:rgba(37,99,235,.06);border-left-color:var(--blue)}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;background:#F8F9FA}
@@ -196,7 +199,15 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 .toolbar input,.toolbar select{height:34px;border:1px solid #E7DFD0;border-radius:9px;background:#FCFAF5;font-size:13px;padding:0 12px}
 .toolbar select{width:auto;min-width:132px}
 .toolbar .ops{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.toolbar input[type="date"]{width:136px;padding:0 8px;font-size:12.5px}
+/* 清空数据：平时中性，悬停才提示危险 */
+.toolbar button.danger-soft{color:#8A8178;border-color:#E7DFD0;background:#fff}
+.toolbar button.danger-soft:hover{color:#B4432F;border-color:#E9C9C2;background:#FDF5F3}
+.toolbar button.danger-soft svg{color:#B8AFA2}
+.toolbar button.danger-soft:hover svg{color:#B4432F}
+.toolbar input[type="date"]{width:132px;padding:0 10px;font-size:12.5px;color:#57534E;letter-spacing:.2px}
+.toolbar input[type="date"]::-webkit-calendar-picker-indicator{opacity:.4;cursor:pointer;margin-left:2px}
+.toolbar input[type="date"]:hover::-webkit-calendar-picker-indicator{opacity:.75}
+.toolbar input[type="date"]:focus{border-color:#C9A961;background:#fff;box-shadow:0 0 0 3px rgba(201,169,97,.14)}
 .toolbar input:focus,.toolbar select:focus{border-color:#C9A961;box-shadow:0 0 0 3px rgba(180,83,9,.09);background:#fff}
 .toolbar button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #E7DFD0;font-size:12.5px;background:#fff;color:#44403C}
 .toolbar button:hover{border-color:#C9A961;color:#A67C3D;background:#FDF8F0}
@@ -517,16 +528,16 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 <div id="adminApp" class="admin-body" style="display:none">
 <div class="sidebar">
 <div class="brand">管理后台</div>
-<div class="nav-item active" data-panel="data" onclick="switchPanel('data')"><span>&#x1F4CB;</span> 登记数据</div>
+<div class="nav-item active" data-panel="data" onclick="switchPanel('data')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg> 登记数据</div>
 <div class="sub-nav" id="subNav">
   <div class="sub-item active" data-type="liankao" onclick="switchType('liankao')">联考登记数据</div>
   <div class="sub-item" data-type="xiaokao" onclick="switchType('xiaokao')">校考登记数据</div>
 </div>
-<div class="nav-item" data-panel="full" onclick="switchPanel('full')"><span>&#x1F50D;</span> 全部数据</div>
-<div class="nav-item" data-panel="check" onclick="switchPanel('check')"><span>&#x2705;</span> 数据校验</div>
-<div class="nav-item" data-panel="trash" onclick="switchPanel('trash')"><span>&#x1F5D1;</span> 回收站</div>
-<div class="nav-item" data-panel="history" onclick="switchPanel('history')"><span>&#x1F4C4;</span> 操作历史</div>
-<div class="nav-item" onclick="window.open(location.origin+location.pathname)"><span>&#x1F4DD;</span> 学生端入口</div>
+<div class="nav-item" data-panel="full" onclick="switchPanel('full')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg> 全部数据</div>
+<div class="nav-item" data-panel="check" onclick="switchPanel('check')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> 数据校验</div>
+<div class="nav-item" data-panel="trash" onclick="switchPanel('trash')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 回收站</div>
+<div class="nav-item" data-panel="history" onclick="switchPanel('history')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg> 操作历史</div>
+<div class="nav-item" onclick="window.open(location.origin+location.pathname)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> 学生端入口</div>
 <div id="channelInfo" style="padding:10px 16px 16px;font-size:11px;color:var(--text3);letter-spacing:.3px">版本 2026.11.16</div>
 </div>
 <div class="main">
@@ -535,10 +546,10 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 <!-- 登记数据面板 -->
 <div class="panel active" id="panelData">
 <div class="kpi-card">
-<div class="kpi"><div class="kpi-label">总登记数</div><div class="kpi-value" id="statTotal">0</div></div>
-<div class="kpi"><div class="kpi-label">今日新增</div><div class="kpi-value" id="statToday" style="color:#8A6530">0</div></div>
-<div class="kpi"><div class="kpi-label">历史累计</div><div class="kpi-value" id="statHistAll" style="color:#6B7F4E">0</div></div>
-<div class="kpi"><div class="kpi-label">操作记录</div><div class="kpi-value" id="statHist" style="color:#B4432F">0</div></div>
+<div class="kpi"><div class="kpi-label">总登记数</div><div class="kpi-value" id="statTotal" style="color:#A67C3D">0</div></div>
+<div class="kpi"><div class="kpi-label">今日新增</div><div class="kpi-value" id="statToday">0</div></div>
+<div class="kpi"><div class="kpi-label">历史累计</div><div class="kpi-value" id="statHistAll">0</div></div>
+<div class="kpi"><div class="kpi-label">操作记录</div><div class="kpi-value" id="statHist">0</div></div>
 </div>
 <div class="class-strip" id="classStats"></div>
 <div class="toolbar">
@@ -549,16 +560,16 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 <input type="date" id="dateFrom" onchange="debounceSearch()" title="提交日期起" style="width:122px">
 <span style="color:#A0968A;font-size:12px;padding:0 2px">至</span>
 <input type="date" id="dateTo" onchange="debounceSearch()" title="提交日期止" style="width:122px">
-<button onclick="clearFilters()" title="清空全部筛选" style="padding:4px 10px">&#x2715; 清空</button>
-<button type="button" onclick="toggleColPanel()" title="显示/隐藏列" style="padding:4px 12px">&#x229E; 列<span id="colCount" style="color:#A67C3D;font-weight:700;margin-left:4px"></span></button>
+<button onclick="clearFilters()" title="清空全部筛选" style="padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> 清空</button>
+<button type="button" onclick="toggleColPanel()" title="显示/隐藏列" style="padding:4px 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg> 列<span id="colCount" style="color:#A67C3D;font-weight:700;margin-left:4px"></span></button>
 <span class="spacer"></span>
-<span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px">&#x1F4E5; 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px">&#x1F5D1; 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
+<span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
 <span class="ops">
-<button onclick="loadRecords()">&#x21bb; 刷新</button>
-<button class="primary" onclick="exportExcel()">&#x1F4E5; 导出Excel</button>
-<button onclick="exportTemplate()">&#x1F4CB; 导出模板</button>
-<button onclick="exportJSON()">&#x1F4BE; 备份JSON</button>
-<button class="danger" onclick="clearAll()">&#x1F5D1; 清空</button>
+<button onclick="loadRecords()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg> 刷新</button>
+<button class="primary" onclick="exportExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出Excel</button>
+<button onclick="exportTemplate()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg> 导出模板</button>
+<button onclick="exportJSON()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> 备份JSON</button>
+<button class="danger-soft" onclick="clearAll()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 清空</button>
 </span>
 </div>
 <div class="table-wrap"><table class="admin-table"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table><div class="empty-state" id="emptyState">暂无登记数据</div></div>
@@ -570,7 +581,7 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 </div>
 <!-- 全部数据面板 -->
 <div class="panel" id="panelFull">
-<div class="toolbar"><span class="count" id="fullCount">共 0 条</span><span id="fullSelectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="fullSelectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:5px 12px">&#x1F4E5; 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:5px 12px">&#x1F5D1; 删除选中</button><button onclick="clearFullSelect()" style="font-size:11px;padding:5px 12px">取消选中</button></span><span class="spacer"></span><button onclick="refreshFull()">&#x21bb; 刷新</button><button class="primary" onclick="exportFullData()">&#x1F4E5; 导出全部</button></div>
+<div class="toolbar"><span class="count" id="fullCount">共 0 条</span><span id="fullSelectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="fullSelectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:5px 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:5px 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 删除选中</button><button onclick="clearFullSelect()" style="font-size:11px;padding:5px 12px">取消选中</button></span><span class="spacer"></span><button onclick="refreshFull()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg> 刷新</button><button class="primary" onclick="exportFullData()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出全部</button></div>
 <div class="table-wrap" style="max-height:70vh"><table class="admin-table"><thead id="fullHead"></thead><tbody id="fullBody"></tbody></table><div class="empty-state" id="fullEmpty">暂无数据</div></div>
 <div class="pager" id="fullPager"></div>
 </div>
@@ -580,7 +591,7 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
   <span class="count" id="checkCount">点击"执行校验"开始扫描</span>
   <span class="spacer"></span>
   <button onclick="runValidation()">&#x1F50D; 执行校验</button>
-  <button onclick="exportCheck()">&#x1F4E5; 导出报告</button>
+  <button onclick="exportCheck()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出报告</button>
 </div>
 <div class="check-stats" id="checkStats" style="display:none;display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
   <div class="stat" style="flex:1;min-width:80px;border-color:#FCA5A5;background:#FEF2F2"><div class="label" style="color:#DC2626">严重问题</div><div class="value" id="statSevere" style="color:#DC2626">0</div></div>
@@ -592,7 +603,7 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 </div>
 <!-- 回收站面板 -->
 <div class="panel" id="panelTrash">
-<div class="toolbar"><span class="count" id="trashCount">回收站</span><span class="spacer"></span><button onclick="loadTrash()">&#x21bb; 刷新</button><button class="primary" onclick="restoreAllTrash()">&#x267B; 全部恢复</button><button class="danger" onclick="emptyTrash()">&#x1F5D1; 永久清空</button></div>
+<div class="toolbar"><span class="count" id="trashCount">回收站</span><span class="spacer"></span><button onclick="loadTrash()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg> 刷新</button><button class="primary" onclick="restoreAllTrash()">&#x267B; 全部恢复</button><button class="danger" onclick="emptyTrash()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 永久清空</button></div>
 <div class="table-wrap"><table class="admin-table"><thead><tr><th>姓名</th><th>班级</th><th>身份证</th><th>电话</th><th>删除时间</th><th>过期时间</th><th>操作</th></tr></thead><tbody id="trashBody"></tbody></table><div class="empty-state" id="trashEmpty">回收站为空</div></div>
 </div>
 <!-- 操作历史面板 -->
@@ -605,7 +616,7 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 </div>
 
 <div class="overlay" id="editOverlay"><div class="result" style="max-width:600px"><div class="result-header"><div class="check" style="background:#EFF6FF;color:var(--blue)">&#x270E;</div><h3>修改记录</h3><p id="editId"></p></div><div class="result-body" id="editFormBody" style="max-height:60vh"></div><div class="result-footer"><button onclick="saveEdit()" style="background:var(--blue);margin-bottom:8px">保存修改</button><button onclick="closeEdit()">取消</button></div></div></div>
-<div class="overlay" id="detailOverlay"><div class="result" style="max-width:500px"><div class="result-header"><div class="check">&#x1F4CB;</div><h3 id="detailTitle">学员详情</h3></div><div class="result-body" id="detailBody" style="max-height:65vh"></div><div class="result-footer"><button onclick="closeDetail()">关闭</button></div></div></div>
+<div class="overlay" id="detailOverlay"><div class="result" style="max-width:500px"><div class="result-header"><div class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div><h3 id="detailTitle">学员详情</h3></div><div class="result-body" id="detailBody" style="max-height:65vh"></div><div class="result-footer"><button onclick="closeDetail()">关闭</button></div></div></div>
 <div class="overlay" id="overlay"><div class="result"><div class="result-header"><div class="check">&#x2713;</div><h3>提交成功</h3><p>信息已记录，管理员将统一处理</p></div><div class="result-body"><table id="resultTable"></table></div><div class="result-footer"><button onclick="closeResult()">关闭</button></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -623,7 +634,7 @@ const SB_WRITE=SB_PROXY||SB_DIRECT;
 // 后台左下角显示当前数据通道，方便一眼判断有没有切到中转
 window.addEventListener('DOMContentLoaded',function(){
   const el=document.getElementById('channelInfo');
-  if(el)el.textContent='版本 2026.11.16 · '+(SB_PROXY?'通道 境内中转':'通道 直连');
+  if(el)el.textContent='v2026.12 · '+(SB_PROXY?'境内中转':'直连');
 });
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjdmVmeHV0c25jZmJoZm5yY3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MTc4MTcsImV4cCI6MjA5NTk5MzgxN30.pjdqBGfpxR4IVSjSRf8dnMicndErvrEMK-pRY7gUQkU';
 const SB_HEADERS={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
