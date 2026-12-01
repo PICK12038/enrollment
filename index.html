@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v14';
+const VERSION='2026-12-01-v15';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -146,7 +146,7 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
   transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
 .mc-card:hover{border-color:var(--brand);box-shadow:0 6px 22px rgba(31,41,55,.09)}
 .mc-card:active{transform:scale(.985)}
-.mc-tag{display:inline-block;font-size:11px;letter-spacing:2px;color:#B45309;background:#FEF3C7;
+.mc-tag{display:inline-block;font-size:11px;letter-spacing:2px;color:#A67C3D;background:#F5EDE0;
   padding:3px 10px;border-radius:999px;margin-bottom:12px;font-weight:600}
 .mc-title{font-size:18px;font-weight:600;margin-bottom:7px;letter-spacing:.5px}
 .mc-desc{font-size:13px;color:var(--text2);line-height:1.6}
@@ -155,60 +155,60 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 .type-switch{display:inline-flex;gap:6px;margin-left:14px;vertical-align:middle}
 .type-switch button{font-size:12px;padding:5px 16px;border-radius:999px;border:1px solid var(--border);
   background:#fff;color:var(--text2);cursor:pointer;transition:.15s;font-family:inherit}
-.type-switch button:hover{border-color:#B45309;color:#B45309}
-.type-switch button.active{background:#B45309;color:#fff;border-color:#B45309;font-weight:600}
+.type-switch button:hover{border-color:#A67C3D;color:#A67C3D}
+.type-switch button.active{background:#A67C3D;color:#fff;border-color:#A67C3D;font-weight:600}
 
 /* ══════════════ 后台视觉规范 v2 ══════════════ */
-.admin-body{background:#F7F6F3}
-.sidebar{width:200px;background:#fff;border-right:1px solid #EEEAE2;padding:0 0 12px}
-.sidebar .brand{padding:20px 20px 16px;font-size:14px;letter-spacing:2px;color:#B45309;font-weight:700;border-bottom:1px solid #F4F0E8;margin-bottom:10px}
+.admin-body{background:#F7F4EE}
+.sidebar{width:200px;background:#fff;border-right:1px solid #EAE1D2;padding:0 0 12px}
+.sidebar .brand{padding:20px 20px 16px;font-size:14px;letter-spacing:2px;color:#A67C3D;font-weight:700;border-bottom:1px solid #F2EBDE;margin-bottom:10px}
 .sidebar .nav-item{padding:10px 20px;font-size:13px;border-radius:0 8px 8px 0;margin-right:10px;border-left:3px solid transparent}
-.sidebar .nav-item:hover{background:#FBF7F0;color:#B45309}
-.sidebar .nav-item.active{background:#FDF4E7;color:#B45309;border-left-color:#B45309;font-weight:600}
-#channelInfo{padding:14px 20px;font-size:11px;color:#A8A29E;line-height:1.6}
-.main{background:#F7F6F3}
-.topbar{height:56px;padding:0 24px;background:#fff;border-bottom:1px solid #EEEAE2}
+.sidebar .nav-item:hover{background:#FBF7EF;color:#A67C3D}
+.sidebar .nav-item.active{background:#F9F1E2;color:#A67C3D;border-left-color:#A67C3D;font-weight:600}
+#channelInfo{padding:14px 20px;font-size:11px;color:#A0968A;line-height:1.6}
+.main{background:#F7F4EE}
+.topbar{height:56px;padding:0 24px;background:#fff;border-bottom:1px solid #EAE1D2}
 .topbar .title{font-size:15px;font-weight:600;letter-spacing:.5px}
 .content{padding:18px 24px 28px}
 
 /* KPI 卡：四格一体，去掉原先四个独立小卡片的碎片感 */
-.kpi-card{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #EEEAE2;border-radius:14px;overflow:hidden;margin-bottom:14px}
-.kpi{padding:15px 20px;border-right:1px solid #F4F0E8}
+.kpi-card{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #EAE1D2;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.kpi{padding:15px 20px;border-right:1px solid #F2EBDE}
 .kpi:last-child{border-right:none}
-.kpi-label{font-size:12px;color:#8C8579;letter-spacing:.5px;margin-bottom:7px}
+.kpi-label{font-size:12px;color:#8A8178;letter-spacing:.5px;margin-bottom:7px}
 .kpi-value{font-size:27px;font-weight:700;line-height:1;color:#1F2937;font-variant-numeric:tabular-nums}
 
 /* 班级胶囊 */
 .class-strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.cchip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #EEEAE2;border-radius:10px;padding:7px 12px;font-size:12.5px;color:#57534E;transition:.15s;max-width:300px}
-.cchip:hover{border-color:#E0B98A;background:#FFFBF5}
-.cchip-n{color:#8C8579;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cchip-v{font-weight:700;color:#B45309;font-variant-numeric:tabular-nums}
+.cchip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #EAE1D2;border-radius:10px;padding:7px 12px;font-size:12.5px;color:#57534E;transition:.15s;max-width:300px}
+.cchip:hover{border-color:#DCC49A;background:#FDF8F0}
+.cchip-n{color:#8A8178;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cchip-v{font-weight:700;color:#A67C3D;font-variant-numeric:tabular-nums}
 
 /* 工具栏 */
-.toolbar{background:#fff;border:1px solid #EEEAE2;border-radius:14px 14px 0 0;padding:12px 16px;gap:10px}
-.toolbar input,.toolbar select{height:34px;border:1px solid #E7E2D8;border-radius:9px;background:#FCFBF8;font-size:13px;padding:0 12px}
-.toolbar input:focus,.toolbar select:focus{border-color:#C98A4B;box-shadow:0 0 0 3px rgba(180,83,9,.09);background:#fff}
-.toolbar button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #E7E2D8;font-size:12.5px;background:#fff;color:#44403C}
-.toolbar button:hover{border-color:#C98A4B;color:#B45309;background:#FFFBF5}
-.toolbar button.primary{background:#B45309;border-color:#B45309;color:#fff}
-.toolbar button.primary:hover{background:#97430A;border-color:#97430A;color:#fff}
+.toolbar{background:#fff;border:1px solid #EAE1D2;border-radius:14px 14px 0 0;padding:12px 16px;gap:10px}
+.toolbar input,.toolbar select{height:34px;border:1px solid #E7DFD0;border-radius:9px;background:#FCFAF5;font-size:13px;padding:0 12px}
+.toolbar input:focus,.toolbar select:focus{border-color:#C9A961;box-shadow:0 0 0 3px rgba(180,83,9,.09);background:#fff}
+.toolbar button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #E7DFD0;font-size:12.5px;background:#fff;color:#44403C}
+.toolbar button:hover{border-color:#C9A961;color:#A67C3D;background:#FDF8F0}
+.toolbar button.primary{background:#A67C3D;border-color:#A67C3D;color:#fff}
+.toolbar button.primary:hover{background:#8A6530;border-color:#8A6530;color:#fff}
 .toolbar button.danger{color:#B91C1C;border-color:transparent;background:transparent}
 .toolbar button.danger:hover{background:#FEF2F2;border-color:#FECACA}
-.toolbar .count{font-size:12.5px;color:#8C8579}
+.toolbar .count{font-size:12.5px;color:#8A8178}
 
 /* 表格：表头吸顶、行距放宽、悬停高亮 */
-.table-wrap{border:1px solid #EEEAE2;border-top:none;border-radius:0 0 14px 14px;max-height:64vh}
+.table-wrap{border:1px solid #EAE1D2;border-top:none;border-radius:0 0 14px 14px;max-height:64vh}
 table.admin-table{font-size:13px}
-table.admin-table thead th{background:#F8F6F1;font-size:12px;color:#78716C;padding:11px 12px;border-bottom:1px solid #EAE3D6;letter-spacing:.3px;text-transform:none}
-table.admin-table tbody td{padding:10px 12px;border-bottom:1px solid #F5F1E9;color:#3F3A34}
-table.admin-table tbody tr:nth-child(even){background:#FCFBF8}
-table.admin-table tbody tr:hover{background:#FFF8EC}
-table.admin-table tbody tr.row-selected{background:#FDF0DC!important}
-table.admin-table tbody tr.row-selected:nth-child(even){background:#FDF0DC!important}
-.empty-state{color:#A8A29E;font-size:13.5px;padding:70px 20px}
-.pager button{border-radius:8px;border-color:#E7E2D8}
-.pager button:hover{border-color:#C98A4B;color:#B45309;background:#FFFBF5}
+table.admin-table thead th{background:#F7F2E8;font-size:12px;color:#78716C;padding:11px 12px;border-bottom:1px solid #EAE1D2;letter-spacing:.3px;text-transform:none}
+table.admin-table tbody td{padding:10px 12px;border-bottom:1px solid #F4EEE3;color:#3F3A34}
+table.admin-table tbody tr:nth-child(even){background:#FCFAF5}
+table.admin-table tbody tr:hover{background:#FBF4E6}
+table.admin-table tbody tr.row-selected{background:#F7E9CF!important}
+table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!important}
+.empty-state{color:#A0968A;font-size:13.5px;padding:70px 20px}
+.pager button{border-radius:8px;border-color:#E7DFD0}
+.pager button:hover{border-color:#C9A961;color:#A67C3D;background:#FDF8F0}
 
 /* 响应式 */
 @media(max-width:1100px){
@@ -218,16 +218,16 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#FDF0DC!impor
 @media(max-width:860px){
   .kpi-card{grid-template-columns:repeat(2,1fr)}
   .kpi:nth-child(2){border-right:none}
-  .kpi:nth-child(1),.kpi:nth-child(2){border-bottom:1px solid #F4F0E8}
+  .kpi:nth-child(1),.kpi:nth-child(2){border-bottom:1px solid #F2EBDE}
   .content{padding:14px 14px 24px}
 }
 /* 手机端：侧边栏原本直接隐藏，导致无法切换面板 —— 改为顶部横向导航条 */
 @media(max-width:768px){
   .admin-body{flex-direction:column}
-  .sidebar{display:flex;flex-direction:row;width:100%;overflow-x:auto;border-right:none;border-bottom:1px solid #EEEAE2;padding:0 8px;gap:2px;flex-shrink:0}
+  .sidebar{display:flex;flex-direction:row;width:100%;overflow-x:auto;border-right:none;border-bottom:1px solid #EAE1D2;padding:0 8px;gap:2px;flex-shrink:0}
   .sidebar .brand{display:none}
   .sidebar .nav-item{padding:12px 14px;white-space:nowrap;border-left:none;border-bottom:3px solid transparent;margin-right:0;border-radius:0;font-size:13px;flex-shrink:0}
-  .sidebar .nav-item.active{border-left:none;border-bottom-color:#B45309;background:transparent}
+  .sidebar .nav-item.active{border-left:none;border-bottom-color:#A67C3D;background:transparent}
   #channelInfo{display:none}
   .topbar{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
   .topbar .title{font-size:14px}
@@ -235,6 +235,49 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#FDF0DC!impor
   .kpi-value{font-size:22px}
   .kpi{padding:12px 14px}
 }
+
+/* ══════════════ 学生端视觉 v2 · JHzart 金棕 ══════════════ */
+.student-body{background:#F7F4EE;padding:16px 0 48px}
+.student-body .container{border-radius:18px;box-shadow:0 4px 24px rgba(120,95,50,.09);border:1px solid #F2EBDE}
+.student-body .header{padding:32px 26px 0}
+.student-body .header h1{font-size:24px;letter-spacing:.5px;color:#2D2A26;font-weight:800}
+.student-body .header .desc{font-size:13px;color:#A0968A}
+.student-body .divider{background:linear-gradient(90deg,#C9A961,#EAE1D2 65%,transparent);height:2px;margin-top:14px}
+.student-body .section{padding:26px;border-bottom:1px dashed #EAE1D2}
+.student-body .section-title{font-size:15.5px;font-weight:800;color:#2D2A26;display:flex;align-items:center;gap:9px}
+.student-body .section-title::before{content:'';width:4px;height:16px;border-radius:2px;
+  background:linear-gradient(180deg,#C9A961,#A67C3D);flex-shrink:0}
+.student-body .section-desc{color:#A0968A;font-size:12px}
+.student-body .field label{font-size:13.5px;color:#4A443C;font-weight:600}
+.student-body .field input,.student-body .field select,.student-body .field textarea{
+  background:#FCFAF5;border:1.5px solid #EAE1D2;border-radius:11px;font-size:14px;
+  color:#2D2A26;height:44px;padding:0 13px;transition:.16s}
+.student-body .field input:focus,.student-body .field select:focus,.student-body .field textarea:focus{
+  border-color:#C9A961;background:#fff;box-shadow:0 0 0 3px rgba(201,169,97,.16);outline:none}
+.student-body .field input::placeholder,.student-body textarea::placeholder{color:#BEB3A2}
+.student-body .hint{color:#A0968A;font-size:11.5px}
+.student-body .req{color:#B4432F}
+/* 学习时长等胶囊：选中金棕渐变 */
+.student-body .pill{border:1.5px solid #EAE1D2;border-radius:10px;background:#FCFAF5;transition:.16s}
+.student-body .pill input:checked+label{color:#fff;font-weight:600}
+.student-body .pill:has(input:checked){background:linear-gradient(135deg,#C9A961,#A67C3D);border-color:#A67C3D}
+/* 提交按钮 */
+.student-body .submit-area{padding:22px 26px 30px}
+.student-body #submitBtn,.student-body .submit-area button{
+  height:48px;border-radius:12px;font-size:16px;font-weight:700;letter-spacing:1px;
+  background:linear-gradient(135deg,#C9A961,#A67C3D);color:#fff;border:none;
+  box-shadow:0 6px 18px rgba(166,124,61,.28);transition:.18s}
+.student-body #submitBtn:hover{box-shadow:0 9px 26px rgba(166,124,61,.34);transform:translateY(-1px)}
+.student-body #submitBtn:active{transform:translateY(0);box-shadow:0 3px 10px rgba(166,124,61,.3)}
+.student-body #submitBtn:disabled{opacity:.62;box-shadow:none;transform:none}
+/* 入口选择卡 */
+.mc-card{border:1.5px solid #EAE1D2;background:#fff}
+.mc-card:hover{border-color:#C9A961;box-shadow:0 8px 26px rgba(120,95,50,.12)}
+.mc-tag{background:#F5EDE0;color:#A67C3D}
+.mc-head h1{color:#2D2A26;font-weight:800}
+.mc-sub{color:#A0968A}
+.mc-title{color:#2D2A26}
+.mc-desc{color:#8A8178}
 </style>
 </head>
 <body>
@@ -327,9 +370,9 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#FDF0DC!impor
 <div class="panel active" id="panelData">
 <div class="kpi-card">
 <div class="kpi"><div class="kpi-label">总登记数</div><div class="kpi-value" id="statTotal">0</div></div>
-<div class="kpi"><div class="kpi-label">今日新增</div><div class="kpi-value" id="statToday" style="color:var(--blue)">0</div></div>
-<div class="kpi"><div class="kpi-label">历史累计</div><div class="kpi-value" id="statHistAll" style="color:var(--green)">0</div></div>
-<div class="kpi"><div class="kpi-label">操作记录</div><div class="kpi-value" id="statHist" style="color:var(--red)">0</div></div>
+<div class="kpi"><div class="kpi-label">今日新增</div><div class="kpi-value" id="statToday" style="color:#8A6530">0</div></div>
+<div class="kpi"><div class="kpi-label">历史累计</div><div class="kpi-value" id="statHistAll" style="color:#6B7F4E">0</div></div>
+<div class="kpi"><div class="kpi-label">操作记录</div><div class="kpi-value" id="statHist" style="color:#B4432F">0</div></div>
 </div>
 <div class="class-strip" id="classStats"></div>
 <div class="toolbar">
@@ -551,7 +594,7 @@ function renderPendingTip(){
     if(!btn||!btn.parentNode)return;
     el=document.createElement('div');
     el.id='pendingTip';
-    el.style.cssText='margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#FEF3C7;color:#92400E;font-size:13px;line-height:1.6;text-align:center';
+    el.style.cssText='margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#F5EDE0;color:#92400E;font-size:13px;line-height:1.6;text-align:center';
     btn.parentNode.insertBefore(el,btn);
   }
   el.textContent='有 '+n+' 条报名已暂存在本机，联网后会自动补交，不用重填';
