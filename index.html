@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v26';
+const VERSION='2026-12-01-v27';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -645,7 +645,7 @@ const MODES={
     table:'enroll_xiaokao',
     classes:['美院造型班','美院设计班(含综合设计课)','美院造型设计VIP定制班','中央美院设计班','清华美院专项班',
              '影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)',
-             '动漫专项设计班（针对北影中传、北电动漫画类校考）'],
+             '动漫专项设计班（针对北影中传、北电动漫画类校考）','南海艺高'],
     classHint:'',
     originStudio:false,
     ownStudent:true     // 显示「联考是否是本画室学生」
