@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v17';
+const VERSION='2026-12-01-v18';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -296,6 +296,35 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 .mc-sub{color:#A0968A}
 .mc-title{color:#2D2A26}
 .mc-desc{color:#8A8178}
+/* 列控制面板 */
+.col-panel{position:fixed;top:96px;right:36px;z-index:80;background:#fff;border:1px solid #EAE1D2;
+  border-radius:14px;box-shadow:0 16px 40px rgba(60,50,30,.16);padding:14px;width:330px;max-height:70vh;overflow-y:auto}
+.col-panel-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;font-weight:700;color:#2D2A26}
+.col-panel-head .grow{flex:1}
+.col-panel-head button{font-size:12px;padding:3px 10px;border-radius:7px;border:1px solid #E7DFD0;background:#fff;cursor:pointer;color:#57534E}
+.col-panel-head button:hover{border-color:#C9A961;color:#A67C3D}
+.col-panel-body{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
+.col-panel-body label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#57534E;cursor:pointer;padding:3px 2px;border-radius:6px}
+.col-panel-body label:hover{background:#FBF7EF}
+.col-panel-body input{accent-color:#A67C3D;width:14px;height:14px;cursor:pointer}
+
+/* 表头排序 */
+table.admin-table thead th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+table.admin-table thead th.sortable:hover{background:#F3ECDF;color:#A67C3D}
+table.admin-table thead th .arrow{font-size:10px;margin-left:3px;color:#C9A961}
+
+/* 首三列固定：勾选 / 序号 / 姓名，横向滚动时不跑丢 */
+table.admin-table thead th:nth-child(1),table.admin-table tbody td:nth-child(1){width:44px;min-width:44px;max-width:44px}
+table.admin-table thead th:nth-child(2),table.admin-table tbody td:nth-child(2){width:54px;min-width:54px}
+table.admin-table thead th:nth-child(3),table.admin-table tbody td:nth-child(3){width:92px;min-width:92px}
+table.admin-table thead th:nth-child(1),table.admin-table tbody td:nth-child(1){position:sticky;left:0;z-index:3}
+table.admin-table thead th:nth-child(2),table.admin-table tbody td:nth-child(2){position:sticky;left:44px;z-index:3}
+table.admin-table thead th:nth-child(3),table.admin-table tbody td:nth-child(3){position:sticky;left:98px;z-index:3;box-shadow:2px 0 6px -3px rgba(120,95,50,.18)}
+table.admin-table thead th:nth-child(1),table.admin-table thead th:nth-child(2),table.admin-table thead th:nth-child(3){background:#F7F2E8;z-index:5}
+table.admin-table tbody td:nth-child(1),table.admin-table tbody td:nth-child(2),table.admin-table tbody td:nth-child(3){background:#fff}
+table.admin-table tbody tr:nth-child(even) td:nth-child(1),table.admin-table tbody tr:nth-child(even) td:nth-child(2),table.admin-table tbody tr:nth-child(even) td:nth-child(3){background:#FCFAF5}
+table.admin-table tbody tr:hover td:nth-child(1),table.admin-table tbody tr:hover td:nth-child(2),table.admin-table tbody tr:hover td:nth-child(3){background:#FBF4E6}
+table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody tr.row-selected td:nth-child(2),table.admin-table tbody tr.row-selected td:nth-child(3){background:#F7E9CF!important}
 </style>
 </head>
 <body>
@@ -397,7 +426,11 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 <input type="text" id="searchInput" placeholder="搜姓名/城市/学校/电话/身份证/宿舍号..." oninput="debounceSearch()" autocomplete="off" style="position:relative;width:240px">
 <div id="citySuggest" style="display:none;position:absolute;top:40px;left:0;background:#fff;border:1px solid var(--border);border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:50;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
 <select id="classFilter" onchange="debounceSearch()"><option value="">全部班型</option></select>
-<button onclick="clearSearch()" title="清空搜索" style="padding:4px 8px">&#x2715; 清空</button>
+<input type="date" id="dateFrom" onchange="debounceSearch()" title="提交日期起" style="width:136px">
+<span style="color:#A0968A;font-size:12px;padding:0 2px">至</span>
+<input type="date" id="dateTo" onchange="debounceSearch()" title="提交日期止" style="width:136px">
+<button onclick="clearFilters()" title="清空全部筛选" style="padding:4px 10px">&#x2715; 清空</button>
+<button type="button" onclick="toggleColPanel()" title="显示/隐藏列" style="padding:4px 12px">&#x229E; 列<span id="colCount" style="color:#A67C3D;font-weight:700;margin-left:4px"></span></button>
 <span class="spacer"></span>
 <span class="count" id="recordCount">共 0 条</span>
 <span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px">&#x1F4E5; 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px">&#x1F5D1; 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
@@ -408,6 +441,10 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 <button class="danger" onclick="clearAll()">&#x1F5D1; 清空</button>
 </div>
 <div class="table-wrap"><table class="admin-table"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table><div class="empty-state" id="emptyState">暂无登记数据</div></div>
+<div id="colPanel" class="col-panel" style="display:none">
+  <div class="col-panel-head"><span class="grow">显示字段</span><button type="button" onclick="resetCols()">全选</button><button type="button" onclick="closeColPanel()">✕</button></div>
+  <div id="colPanelBody" class="col-panel-body"></div>
+</div>
 <div class="pager" id="pager"></div>
 </div>
 <!-- 全部数据面板 -->
@@ -890,6 +927,8 @@ let selected=new Set();
 
 async function startAdmin(){
   syncTypeUI();                       // 同步「联考/校考」切换按钮与标题
+  loadColPref();                      // 读取该类型的列显示偏好
+  updateColCount();
   updateClock();setInterval(updateClock,1000);
   await loadRecords();
   setInterval(()=>{if(!editingId)loadRecords()},15000);
@@ -1011,9 +1050,14 @@ async function loadRecords(){
   try{
     const q=document.getElementById('searchInput').value.trim();
     const cf=document.getElementById('classFilter').value;
+    // 提交日期范围（按本地时区，+08:00，避免UTC偏差漏掉当天上午的新增）
+    const dfEl=document.getElementById('dateFrom'),dtEl=document.getElementById('dateTo');
+    const df=dfEl?dfEl.value:'',dt=dtEl?dtEl.value:'';
     let url=SB_URL+'/rest/v1/'+TBL()+'?select=*&order=created_at.desc&limit=1000';
     let filters=[];
     if(cf) filters.push(`class_type=eq.${encodeURIComponent(cf)}`);
+    if(df) filters.push('created_at=gte.'+encodeURIComponent(df+'T00:00:00+08:00'));
+    if(dt) filters.push('created_at=lte.'+encodeURIComponent(dt+'T23:59:59+08:00'));
     if(q){
       const keywords=q.split(/\s+/).filter(Boolean);
       if(keywords.length===1){
@@ -1038,6 +1082,102 @@ async function loadRecords(){
 }
 
 // 班级分布：按当前模式的班型清单渲染（联考 10 个 / 校考 7 个），切模式自动跟着变
+// ── 视图状态：表头排序 + 列显示控制（按类型分别记忆）──
+let sortKey='created_at',sortDir='desc';
+let visibleCols=null;               // null 表示全部显示
+function colPrefKey(){return 'admin_cols_'+(MODE||'liankao')}
+function loadColPref(){
+  try{
+    const raw=localStorage.getItem(colPrefKey());
+    if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)&&arr.length)visibleCols=new Set(arr);}
+  }catch(e){visibleCols=null}
+}
+function saveColPref(){
+  try{localStorage.setItem(colPrefKey(),JSON.stringify(visibleCols?Array.from(visibleCols):[]))}catch(e){}
+}
+// 当前实际要渲染的列（key + 中文名）
+function effCols(){
+  const all=TABLE_COLS.map(function(c,i){return {key:c,cn:TABLE_CN[i]||c}});
+  if(!visibleCols||visibleCols.size===0)return all;
+  const f=all.filter(function(x){return visibleCols.has(x.key)});
+  return f.length?f:all;
+}
+// 排序后的副本，不改动 allRecords 本身
+function sortedRecords(list){
+  const arr=list.slice();
+  const k=sortKey;
+  arr.sort(function(a,b){
+    let av=a[k],bv=b[k];
+    if(k==='created_at'){av=av||'';bv=bv||'';return sortDir==='asc'?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));}
+    av=(av==null?'':String(av));bv=(bv==null?'':String(bv));
+    const n=av.localeCompare(bv,'zh');
+    return sortDir==='asc'?n:-n;
+  });
+  return arr;
+}
+function toggleSort(key){
+  if(sortKey===key)sortDir=(sortDir==='asc'?'desc':'asc');
+  else{sortKey=key;sortDir='asc';}
+  sessionStorage.setItem('adminPage','1');
+  renderTable();
+}
+// 列控制面板
+function toggleColPanel(){
+  const p=document.getElementById('colPanel');
+  if(!p)return;
+  if(p.style.display==='none'){renderColPanel();p.style.display='block';}
+  else p.style.display='none';
+}
+function closeColPanel(){const p=document.getElementById('colPanel');if(p)p.style.display='none';}
+// 点击面板以外的区域自动收起
+document.addEventListener('click',function(e){
+  const p=document.getElementById('colPanel');
+  if(!p||p.style.display==='none')return;
+  if(p.contains(e.target))return;
+  const btn=e.target.closest?e.target.closest('button[onclick="toggleColPanel()"]'):null;
+  if(btn)return;
+  p.style.display='none';
+});
+function renderColPanel(){
+  const body=document.getElementById('colPanelBody');
+  if(!body)return;
+  const all=TABLE_COLS.map(function(c,i){return {key:c,cn:TABLE_CN[i]||c}});
+  body.innerHTML=all.map(function(x){
+    const on=(!visibleCols||visibleCols.size===0||visibleCols.has(x.key))?' checked':'';
+    return '<label><input type="checkbox" data-col="'+x.key+'"'+on+' onchange="onColToggle(this)">'+x.cn+'</label>';
+  }).join('');
+  updateColCount();
+}
+function onColToggle(cb){
+  if(!visibleCols||visibleCols.size===0){
+    visibleCols=new Set(TABLE_COLS);      // 首次从“全显示”转为“部分隐藏”
+  }
+  if(cb.checked)visibleCols.add(cb.getAttribute('data-col'));
+  else visibleCols.delete(cb.getAttribute('data-col'));
+  if(visibleCols.size===0)visibleCols=new Set(TABLE_COLS);  // 不允许全隐藏
+  saveColPref();updateColCount();renderTable();
+}
+function resetCols(){
+  visibleCols=null;saveColPref();
+  document.querySelectorAll('#colPanelBody input').forEach(function(c){c.checked=true});
+  updateColCount();renderTable();
+}
+function updateColCount(){
+  const el=document.getElementById('colCount');
+  if(!el)return;
+  const n=effCols().length,total=TABLE_COLS.length;
+  el.textContent=(visibleCols&&visibleCols.size&&n<total)?(n+'/'+total):'';
+}
+// 清空全部筛选条件
+function clearFilters(){
+  const s=document.getElementById('searchInput');if(s)s.value='';
+  const c=document.getElementById('classFilter');if(c)c.value='';
+  const f=document.getElementById('dateFrom');if(f)f.value='';
+  const t=document.getElementById('dateTo');if(t)t.value='';
+  sessionStorage.setItem('adminPage','1');
+  loadRecords();
+}
+
 function renderClassStats(){
   const el=document.getElementById('classStats');
   if(!el)return;
@@ -1074,23 +1214,30 @@ function renderTable(){
   document.getElementById('statHist').textContent=getHistory().length;
   document.getElementById('recordCount').textContent='共 '+total+' 条';
 
+  const cols=effCols();
+  const visSet=new Set(cols.map(function(x){return x.key}));
   const thead=document.getElementById('tableHead');
-  thead.innerHTML='<tr><th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()" title="全选/取消"></th><th>序号</th>'+TABLE_CN.map(c=>'<th>'+c+'</th>').join('')+'<th>操作</th></tr>';
+  const arrow=function(k){return sortKey===k?(sortDir==='asc'?' &#x25B2;':' &#x25BC;'):''};
+  thead.innerHTML='<tr><th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()" title="全选/取消"></th><th>序号</th>'
+    +cols.map(function(x){return '<th class="sortable" onclick="toggleSort(\''+x.key+'\')" title="点击排序">'+x.cn+'<span class="arrow">'+arrow(x.key)+'</span></th>'}).join('')
+    +'<th>操作</th></tr>';
   const tbody=document.getElementById('tableBody');
   const empty=document.getElementById('emptyState');
   if(total===0){tbody.innerHTML='';empty.style.display='block';document.getElementById('pager').innerHTML='';return}
   empty.style.display='none';
 
   const page=parseInt(sessionStorage.getItem('adminPage')||'1');
+  const sortedList=sortedRecords(allRecords);
   const start=(page-1)*PER_PAGE;
-  const pageData=allRecords.slice(start,start+PER_PAGE);
+  const pageData=sortedList.slice(start,start+PER_PAGE);
   tbody.innerHTML=pageData.map(r=>{
     const errs=validateRecord(r);
     const errCols={};errs.forEach(e=>{if(!errCols[e.field])errCols[e.field]=e.msg});
-        const rowIndex=allRecords.indexOf(r)+1;
+        const rowIndex=sortedList.indexOf(r)+1;
     const checked=(typeof selected!=='undefined'&&selected.has(r.id));
     const selClass=checked?' row-selected':'';
     return '<tr class="'+selClass+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" value="'+r.id+'" onchange="updateSelect()"'+(checked?' checked':'')+'></td><td style="text-align:center">'+rowIndex+'</td>'+TABLE_COLS.map((c,i)=>{
+      if(!visSet.has(c))return '';
       const cnMap={name:'姓名',gender:'性别',birthday:'出生年月',class_type:'班型',high_school:'高中',city:'城市',phone:'学生电话',id_card:'身份证号',dorm_type:'宿舍房型',dorm_room:'房间号',father_phone:'父亲电话',mother_phone:'母亲电话',culture_score:'文化成绩',repeat_score:'复读分',origin_studio:'原画室'};
       const e=errCols[cnMap[c]];
       const val=c==='created_at'?formatTime(r[c]):esc(r[c]);
@@ -1413,6 +1560,7 @@ function switchType(t){
   HIST_KEY='enrollment_history_'+t;
   allDataCache=null;cacheTimestamp=0;
   syncTypeUI();
+  loadColPref();
   switchPanel('data');
   loadRecords().then(function(){
     try{renderTable()}catch(e){console.warn('[切换] 重绘失败',e)}
