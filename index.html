@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v29';
+const VERSION='2026-12-01-v30';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -973,12 +973,13 @@ function applyMode(){
     rs.style.display='';
     const lbl=rs.querySelector('label');
     if(lbl)lbl.innerHTML=cfg.ownStudent
-      ? '复读分数<span class="opt">非必填 · 复读生填写</span>'
+      ? '复读分数<span class="opt">选填</span>'
       : '联考成绩<span class="opt">复读生填写</span>';
     const ri=document.getElementById('repeatScoreInput');
     if(ri){
       ri.required=false;
-      ri.placeholder=cfg.ownStudent?'复读生填去年联考分，应届生留空':'复读生填写';
+      // 校考不显示占位文字（标签已说明「非必填·复读生填写」，框内留空更干净）
+      ri.placeholder=cfg.ownStudent?'':'复读生填写';
     }
   }
   const origin=document.getElementById('originStudioField');
