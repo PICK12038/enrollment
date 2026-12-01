@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v21';
+const VERSION='2026-12-01-v22';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -270,8 +270,10 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 .student-body .pill input:checked+label{background:linear-gradient(135deg,#C9A961,#A67C3D);
   border-color:#A67C3D;color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(166,124,61,.22)}
 /* 手机端四项均分两列，避免出现「3+1」那种最后一项单独占行的排版 */
+.student-body .pill-group.single{display:flex}
 @media(max-width:480px){
   .student-body .pill-group{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .student-body .pill-group.single{display:flex}
   .student-body .pill label{text-align:center}
 }
 /* 确认勾选框 */
@@ -424,7 +426,7 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
 </div>
 <div class="section"><div class="section-title">6. 学习计划</div>
 <div class="field"><label>学习时长<span class="req">* 至少选一项</span></label>
-<div class="pill-group"><div class="pill"><input type="checkbox" name="study_duration" value="暑假班" id="s1"><label for="s1">暑假班</label></div><div class="pill"><input type="checkbox" name="study_duration" value="寒假班" id="s2"><label for="s2">寒假班</label></div><div class="pill"><input type="checkbox" name="study_duration" value="联考结束" id="s3"><label for="s3">联考结束</label></div><div class="pill"><input type="checkbox" name="study_duration" value="校考结束" id="s4"><label for="s4">校考结束</label></div></div></div>
+<div class="pill-group"><div class="pill" data-sd="summer"><input type="checkbox" name="study_duration" value="暑假班" id="s1"><label for="s1">暑假班</label></div><div class="pill" data-sd="winter"><input type="checkbox" name="study_duration" value="寒假班" id="s2"><label for="s2">寒假班</label></div><div class="pill" data-sd="lk"><input type="checkbox" name="study_duration" value="联考结束" id="s3"><label for="s3">联考结束</label></div><div class="pill" data-sd="xk"><input type="checkbox" name="study_duration" value="校考结束" id="s4"><label for="s4">校考结束</label></div></div></div>
 <div class="field-row" style="margin-top:16px"><div class="field"><label>报到日期（起）<span class="req">*</span></label><input type="text" name="start_date" placeholder="年 / 月 / 日" required></div><div class="field"><label>报到日期（止）<span class="opt">选填</span></label><input type="text" name="end_date" placeholder="年 / 月 / 日"></div></div>
 </div>
 <div class="section"><div class="section-title">7. 家庭住址</div>
@@ -843,6 +845,14 @@ function applyMode(){
     const os=own.querySelector('select');
     if(os)os.required=!!cfg.ownStudent;
   }
+  // 学习时长：校考只保留「校考结束」，其余三项隐藏并取消勾选
+  document.querySelectorAll('[data-sd]').forEach(function(el){
+    const hide=cfg.ownStudent&&el.getAttribute('data-sd')!=='xk';
+    el.style.display=hide?'none':'';
+    if(hide){const cb=el.querySelector('input');if(cb)cb.checked=false;}
+  });
+  const pg=document.querySelector('.pill-group');
+  if(pg)pg.classList.toggle('single',!!cfg.ownStudent);
   // 校考默认勾选「校考结束」
   const s4=document.getElementById('s4');
   if(s4)s4.checked=!!cfg.ownStudent;
