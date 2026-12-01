@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v25';
+const VERSION='2026-12-01-v26';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -194,6 +194,9 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 /* 工具栏 */
 .toolbar{background:#fff;border:1px solid #EAE1D2;border-radius:14px 14px 0 0;padding:12px 16px;gap:10px}
 .toolbar input,.toolbar select{height:34px;border:1px solid #E7DFD0;border-radius:9px;background:#FCFAF5;font-size:13px;padding:0 12px}
+.toolbar select{width:auto;min-width:132px}
+.toolbar .ops{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar input[type="date"]{width:136px;padding:0 8px;font-size:12.5px}
 .toolbar input:focus,.toolbar select:focus{border-color:#C9A961;box-shadow:0 0 0 3px rgba(180,83,9,.09);background:#fff}
 .toolbar button{height:34px;padding:0 14px;border-radius:9px;border:1px solid #E7DFD0;font-size:12.5px;background:#fff;color:#44403C}
 .toolbar button:hover{border-color:#C9A961;color:#A67C3D;background:#FDF8F0}
@@ -404,6 +407,22 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
   .mc-head h1{font-size:22px}
   .mc-card{padding:18px 16px}
 }
+/* ══════════ 字体与表格排版 v3 ══════════
+   依据：W3C clreq 中文排版需求 / Ant Design·TDesign 字体 token / 飞书表格规范
+   - 字体栈：拉丁在前、中文在后，避免 Windows 落到宋体
+   - 界面正文 14px 配 22px 行高（line-height = font-size + 8）
+   - 汉字 letter-spacing: 0（负字距会让方块字发挤）
+   - 数值列 tabular-nums + 右对齐，纵向对比时位数不抖
+*/
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',sans-serif}
+html:lang(zh-CN) body{text-autospace:normal}
+table.admin-table{font-size:14px}
+table.admin-table thead th{padding:12px;font-size:13px;line-height:20px;letter-spacing:0}
+table.admin-table tbody td{padding:12px;font-size:14px;line-height:22px;letter-spacing:0}
+/* 数值列：等宽数字 + 右对齐 */
+table.admin-table tbody td.num{text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+/* 行号列同样等宽，翻页时不跳动 */
+table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-nums;color:#8A8178}
 </style>
 </head>
 <body>
@@ -523,22 +542,24 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
 </div>
 <div class="class-strip" id="classStats"></div>
 <div class="toolbar">
-<input type="text" id="searchInput" placeholder="搜姓名/城市/学校/电话/身份证/宿舍号..." oninput="debounceSearch()" autocomplete="off" style="position:relative;width:240px">
+<span class="count" id="recordCount">共 0 条</span>
+<input type="text" id="searchInput" placeholder="搜姓名/城市/学校/电话/身份证/宿舍号..." oninput="debounceSearch()" autocomplete="off" style="position:relative;width:190px">
 <div id="citySuggest" style="display:none;position:absolute;top:40px;left:0;background:#fff;border:1px solid var(--border);border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:50;min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
 <select id="classFilter" onchange="debounceSearch()"><option value="">全部班型</option></select>
-<input type="date" id="dateFrom" onchange="debounceSearch()" title="提交日期起" style="width:136px">
+<input type="date" id="dateFrom" onchange="debounceSearch()" title="提交日期起" style="width:122px">
 <span style="color:#A0968A;font-size:12px;padding:0 2px">至</span>
-<input type="date" id="dateTo" onchange="debounceSearch()" title="提交日期止" style="width:136px">
+<input type="date" id="dateTo" onchange="debounceSearch()" title="提交日期止" style="width:122px">
 <button onclick="clearFilters()" title="清空全部筛选" style="padding:4px 10px">&#x2715; 清空</button>
 <button type="button" onclick="toggleColPanel()" title="显示/隐藏列" style="padding:4px 12px">&#x229E; 列<span id="colCount" style="color:#A67C3D;font-weight:700;margin-left:4px"></span></button>
 <span class="spacer"></span>
-<span class="count" id="recordCount">共 0 条</span>
 <span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px">&#x1F4E5; 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px">&#x1F5D1; 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
+<span class="ops">
 <button onclick="loadRecords()">&#x21bb; 刷新</button>
 <button class="primary" onclick="exportExcel()">&#x1F4E5; 导出Excel</button>
 <button onclick="exportTemplate()">&#x1F4CB; 导出模板</button>
 <button onclick="exportJSON()">&#x1F4BE; 备份JSON</button>
 <button class="danger" onclick="clearAll()">&#x1F5D1; 清空</button>
+</span>
 </div>
 <div class="table-wrap"><table class="admin-table"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table><div class="empty-state" id="emptyState">暂无登记数据</div></div>
 <div id="colPanel" class="col-panel" style="display:none">
@@ -1393,12 +1414,15 @@ function renderTable(){
         const rowIndex=sortedList.indexOf(r)+1;
     const checked=(typeof selected!=='undefined'&&selected.has(r.id));
     const selClass=checked?' row-selected':'';
-    return '<tr class="'+selClass+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" value="'+r.id+'" onchange="updateSelect()"'+(checked?' checked':'')+'></td><td style="text-align:center">'+rowIndex+'</td>'+TABLE_COLS.map((c,i)=>{
+    return '<tr class="'+selClass+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" value="'+r.id+'" onchange="updateSelect()"'+(checked?' checked':'')+'></td><td class="rowno">'+rowIndex+'</td>'+TABLE_COLS.map((c,i)=>{
       if(!visSet.has(c))return '';
       const cnMap={name:'姓名',gender:'性别',birthday:'出生年月',class_type:'班型',high_school:'高中',city:'城市',phone:'学生电话',id_card:'身份证号',dorm_type:'宿舍房型',dorm_room:'房间号',father_phone:'父亲电话',mother_phone:'母亲电话',culture_score:'文化成绩',repeat_score:'复读分',origin_studio:'原画室'};
       const e=errCols[cnMap[c]];
       const val=c==='created_at'?formatTime(r[c]):esc(r[c]);
-      return '<td'+(e?' class="error-cell" data-err="'+escAttr(e)+'"':'')+'>'+val+(e?'<span class="error-tag">!</span>':'')+'</td>';
+      const _num=({culture_score:1,repeat_score:1,dorm_bed:1})[c];
+      const _cls=((e?'error-cell':'')+(_num?' num':'')).trim();
+      const _raw=c==='created_at'?formatTime(r[c]):(r[c]==null?'':String(r[c]));
+      return '<td'+(_cls?' class="'+_cls+'"':'')+(e?' data-err="'+escAttr(e)+'"':'')+' title="'+escAttr(_raw)+'">'+esc(_raw)+(e?'<span class="error-tag">!</span>':'')+'</td>';
     }).join('')+'<td><button onclick="editRecord('+r.id+')" style="color:var(--blue);font-size:11px;padding:2px 8px;border:1px solid var(--blue);border-radius:4px;background:#fff;cursor:pointer;margin-right:4px">修改</button><button onclick="deleteOne('+r.id+')" style="color:var(--red);font-size:11px;padding:2px 8px;border:1px solid var(--red);border-radius:4px;background:#fff;cursor:pointer">删除</button></td>'+'</tr>';
   }).join('');
 
@@ -1461,7 +1485,10 @@ function renderFullTable(){
     const rowIndex=start+i+1;
     return '<tr class="'+(checked?'row-selected':'')+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="fullCheck" value="'+r.id+'" onchange="updateFullSelect()"'+(checked?' checked':'')+'></td><td style="text-align:center">'+rowIndex+'</td>'+TABLE_COLS.map(function(c){
       if(!visSet.has(c))return '';
-      return '<td>'+(c==='created_at'?formatTime(r[c]):esc(r[c]))+'</td>';
+      const _n=({culture_score:1,repeat_score:1,dorm_bed:1})[c];
+      const _v=c==='created_at'?formatTime(r[c]):esc(r[c]);
+      const _r=c==='created_at'?formatTime(r[c]):(r[c]==null?'':String(r[c]));
+      return '<td'+(_n?' class="num"':'')+' title="'+escAttr(_r)+'">'+_v+'</td>';
     }).join('')+'</tr>';
   }).join('');
 
