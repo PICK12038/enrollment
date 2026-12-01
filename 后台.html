@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-11-16-v10';
+const VERSION='2026-12-01-v11';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -136,6 +136,21 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 #selectBar{display:inline-flex;gap:8px;align-items:center}
 #selectBar button{font-size:11px;padding:5px 12px}
 @media(max-width:768px){.sidebar{display:none}.stats{grid-template-columns:repeat(3,1fr)}.toolbar input{width:140px}}
+/* ── 入口选择（联考 / 校考）── */
+#modeChooser{padding:44px 26px 52px}
+.mc-head{text-align:center;margin-bottom:30px}
+.mc-head h1{font-size:23px;font-weight:700;letter-spacing:1px;margin-bottom:9px}
+.mc-sub{font-size:14px;color:var(--text2);letter-spacing:.5px}
+.mc-cards{display:flex;flex-direction:column;gap:15px}
+.mc-card{border:1.5px solid var(--border);border-radius:15px;padding:22px 20px;cursor:pointer;background:#fff;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.mc-card:hover{border-color:var(--brand);box-shadow:0 6px 22px rgba(31,41,55,.09)}
+.mc-card:active{transform:scale(.985)}
+.mc-tag{display:inline-block;font-size:11px;letter-spacing:2px;color:#B45309;background:#FEF3C7;
+  padding:3px 10px;border-radius:999px;margin-bottom:12px;font-weight:600}
+.mc-title{font-size:18px;font-weight:600;margin-bottom:7px;letter-spacing:.5px}
+.mc-desc{font-size:13px;color:var(--text2);line-height:1.6}
+.mc-arrow{float:right;color:var(--text3);font-size:18px;margin-top:-30px}
 </style>
 </head>
 <body>
@@ -143,13 +158,30 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <!-- ═══════════ 学生端 ═══════════ -->
 <div id="studentApp" class="student-body">
 <div class="container">
-<div class="header"><h1>学员报名登记表</h1><div class="desc">请如实填写，标注 <span style="color:#DC2626">*</span> 为必填项。</div><div class="divider"></div></div>
-<form id="enrollmentForm" onsubmit="return handleSubmit(event)">
+<!-- 入口：先选登记类型 -->
+<div id="modeChooser">
+  <div class="mc-head"><h1>入学登记</h1><div class="mc-sub">请选择要填写的登记表</div></div>
+  <div class="mc-cards">
+    <div class="mc-card" onclick="pickMode('liankao')">
+      <span class="mc-tag">联考</span><span class="mc-arrow">›</span>
+      <div class="mc-title">联考入学登记表</div>
+      <div class="mc-desc">面向联考方向的学员，填写后进入联考班型登记</div>
+    </div>
+    <div class="mc-card" onclick="pickMode('xiaokao')">
+      <span class="mc-tag">校考</span><span class="mc-arrow">›</span>
+      <div class="mc-title">校考入学登记表</div>
+      <div class="mc-desc">面向校考方向的学员，填写后进入美院 / 影视 / 动漫专项登记</div>
+    </div>
+  </div>
+</div>
+<div class="header" id="formHeader" style="display:none"><h1>学员报名登记表</h1><div class="desc">请如实填写，标注 <span style="color:#DC2626">*</span> 为必填项。</div><div class="divider"></div></div>
+<form id="enrollmentForm" style="display:none" onsubmit="return handleSubmit(event)">
 <div class="section"><div class="section-title">1. 基本信息</div><div class="section-desc">请准确填写个人资料</div>
 <div class="field-row"><div class="field"><label>姓名<span class="req">*</span></label><input type="text" name="name" placeholder="请输入姓名" required></div><div class="field" style="max-width:100px"><label>性别<span class="req">*</span></label><select name="gender" required><option value="">-</option><option value="男">男</option><option value="女">女</option></select></div></div>
 <div class="field"><label>出生年月<span class="req">*</span></label><input type="text" name="birthday" placeholder="如 2008年6月" required><div class="hint">格式：年份+月份，如 2008年6月</div></div>
 <div class="field-row"><div class="field"><label>文化成绩<span class="req">*</span></label><input type="text" name="culture_score" placeholder="如 350-400" required><div class="hint">填入大致分数区间即可</div></div><div class="field"><label>联考成绩<span class="opt">复读生填写</span></label><input type="text" name="repeat_score" placeholder="复读生填写"></div></div>
-<div class="field"><label>选报班级<span class="req">*</span></label><select name="class_type" id="classTypeSelect" required onchange="toggleOriginStudio()"><option value="">请选择班型</option><option value="VIP">VIP</option><option value="港澳台">港澳台</option><option value="定制班">定制班</option><option value="清央国">清央国</option><option value="超能班">超能班</option><option value="超重班">超重班</option><option value="全能班">全能班</option><option value="丰泰班">丰泰班</option><option value="华侨班">华侨班</option><option value="京杭班">京杭班</option></select><div style="font-size:10px;color:var(--text3);margin-top:4px">丰泰班为该校学生填写</div></div>
+<div class="field"><label>选报班级<span class="req">*</span></label><select name="class_type" id="classTypeSelect" required onchange="toggleOriginStudio()"><option value="">请选择班型</option></select><div id="classTypeHint" style="font-size:10px;color:var(--text3);margin-top:4px"></div></div>
+<div class="field" id="ownStudentField" style="display:none"><label>联考是否是本画室学生<span class="req">*</span></label><select name="is_own_student"><option value="">请选择</option><option value="是">是</option><option value="否">否</option></select></div>
 <div class="field" id="originStudioField" style="display:none"><label>原画室<span class="req">*</span></label><input type="text" name="origin_studio" id="originStudioInput" placeholder="你原画室是哪个画室的？"><div class="hint">选报京杭班需填写原画室名称</div></div>
 </div>
 <div class="section"><div class="section-title">2. 宿舍信息</div>
@@ -201,7 +233,7 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <div class="nav-item" data-panel="check" onclick="switchPanel('check')"><span>&#x2705;</span> 数据校验</div>
 <div class="nav-item" data-panel="trash" onclick="switchPanel('trash')"><span>&#x1F5D1;</span> 回收站</div>
 <div class="nav-item" data-panel="history" onclick="switchPanel('history')"><span>&#x1F4C4;</span> 操作历史</div>
-<div class="nav-item" onclick="window.open('index.html')"><span>&#x1F4DD;</span> 学生端入口</div>
+<div class="nav-item" onclick="window.open('index.html?type='+MODE)"><span>&#x1F4DD;</span> 学生端入口</div>
 <div id="channelInfo" style="padding:10px 16px 16px;font-size:11px;color:var(--text3);letter-spacing:.3px">版本 2026.11.16</div>
 </div>
 <div class="main">
@@ -302,12 +334,44 @@ window.addEventListener('DOMContentLoaded',function(){
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjdmVmeHV0c25jZmJoZm5yY3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MTc4MTcsImV4cCI6MjA5NTk5MzgxN30.pjdqBGfpxR4IVSjSRf8dnMicndErvrEMK-pRY7gUQkU';
 const SB_HEADERS={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
 
+// ═══════════ 双模式配置（联考 / 校考）═══════════
+// 同一套页面承载两种登记表：班型、专属字段、数据表、本地存储键全部由 MODE 驱动，
+// 提交与查询按 MODE 路由到各自的数据表，两份数据物理隔离、互不混淆。
+const MODES={
+  liankao:{
+    label:'联考入学登记表',
+    table:'enroll_record',
+    classes:['VIP','港澳台','定制班','清央国','超能班','超重班','全能班','丰泰班','华侨班','京杭班'],
+    classHint:'丰泰班为该校学生填写',
+    originStudio:true,   // 选「京杭班」时显示原画室
+    ownStudent:false
+  },
+  xiaokao:{
+    label:'校考入学登记表',
+    table:'enroll_xiaokao',
+    classes:['美院造型班','美院设计班(含综合设计课)','美院造型设计VIP定制班','中央美院设计班','清华美院专项班',
+             '影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)',
+             '动漫专项设计班（针对北影中传、北电动漫画类校考）'],
+    classHint:'',
+    originStudio:false,
+    ownStudent:true     // 显示「联考是否是本画室学生」
+  }
+};
+// URL 参数 ?type=liankao / ?type=xiaokao 决定模式；不带参数 = 先让学员选
+const _urlType=new URLSearchParams(location.search).get('type');
+let MODE=(_urlType==='xiaokao'||_urlType==='liankao')?_urlType:'';
+function TBL(){return (MODES[MODE]||MODES.liankao).table}
+
 // ═══════════ 网络健壮性：超时 / 重试 / 断网补交 ═══════════
 // 页面在 GitHub Pages、数据库在 Supabase（Cloudflare 新加坡节点），国内弱网或部分运营商下
 // 请求会偶发失败（换网络就好）。原实现无超时无重试，网络一抖学员就得重填，故加三层兜底。
 const SB_TIMEOUT=15000;      // 单次请求超时 15 秒
 const SB_RETRY=[800,2500];   // 连接失败后的重试间隔（毫秒）
-const PENDING_KEY='enrollment_pending';
+let PENDING_KEY='enrollment_pending_'+(MODE||'liankao');
+// 注意：TRASH_KEY / HIST_KEY 必须在此处提前声明 —— applyMode() 在页面初始化时就会给它们赋值，
+// 若声明放在文件后方会触发「Cannot access before initialization」的暂时性死区错误。
+let TRASH_KEY='enrollment_trash_'+(MODE||'liankao');
+let HIST_KEY='enrollment_history_'+(MODE||'liankao');
 
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 
@@ -328,7 +392,7 @@ function fetchTimeout(url,opts,ms){
 async function existsRecent(data){
   try{
     const since=new Date(Date.now()-120000).toISOString();
-    const q=SB_WRITE+'/rest/v1/enroll_record?select=id&limit=1'
+    const q=SB_WRITE+'/rest/v1/'+TBL()+'?select=id&limit=1'
       +'&name=eq.'+encodeURIComponent(data.name||'')
       +'&phone=eq.'+encodeURIComponent(data.phone||'')
       +'&class_type=eq.'+encodeURIComponent(data.class_type||'')
@@ -345,14 +409,14 @@ async function postRecord(data){
   let lastErr='';
   for(let i=0;i<=SB_RETRY.length;i++){
     try{
-      let r=await fetchTimeout(SB_WRITE+'/rest/v1/enroll_record',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)});
+      let r=await fetchTimeout(SB_WRITE+'/rest/v1/'+TBL()+'',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)});
       if(r.ok)return {ok:true};
       const errText=await r.text();
       // 容错：数据库若尚无 origin_studio 字段，去掉该字段重提，保证报名不丢失
       if(/origin_studio|42703|PGRST204/i.test(errText)&&data.origin_studio!==undefined){
         console.warn('[容错] origin_studio 字段不存在，已降级提交：',errText);
         delete data.origin_studio;
-        r=await fetchTimeout(SB_WRITE+'/rest/v1/enroll_record',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)});
+        r=await fetchTimeout(SB_WRITE+'/rest/v1/'+TBL()+'',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)});
         return r.ok?{ok:true}:{ok:false,err:await r.text(),fatal:true};
       }
       // 4xx 属数据问题，重试无意义
@@ -375,7 +439,7 @@ async function postRecord(data){
   // 中转通道全部失败时，最后再试一次直连 —— 避免中转本身故障导致报名彻底交不出去
   if(SB_WRITE!==SB_URL){
     try{
-      const r=await fetchTimeout(SB_URL+'/rest/v1/enroll_record',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)},SB_TIMEOUT);
+      const r=await fetchTimeout(SB_URL+'/rest/v1/'+TBL()+'',{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)},SB_TIMEOUT);
       if(r.ok){console.warn('[通道] 中转不通，已由直连提交成功');return {ok:true,via:'direct'};}
     }catch(e){}
   }
@@ -411,7 +475,7 @@ async function flushPending(){
   for(const d of list){
     try{
       // 查重：同姓名 + 同电话 + 同班型 已在库里 → 视为已提交
-      const q=SB_WRITE+'/rest/v1/enroll_record?select=id&limit=1'
+      const q=SB_WRITE+'/rest/v1/'+TBL()+'?select=id&limit=1'
         +'&name=eq.'+encodeURIComponent(d.name||'')
         +'&phone=eq.'+encodeURIComponent(d.phone||'')
         +'&class_type=eq.'+encodeURIComponent(d.class_type||'');
@@ -450,6 +514,27 @@ const FIELDS=[['姓名','name'],['性别','gender'],['出生年月','birthday'],
 
 const TABLE_COLS=['name','gender','birthday','class_type','origin_studio','high_school','city','phone','id_card','dorm_type','dorm_room','dorm_bed','father_name','father_phone','mother_name','mother_phone','culture_score','repeat_score','study_duration','start_date','end_date','province','home_city','district','medical_history','confirm_student','confirm_guardian','confirm_date','created_at'];
 const TABLE_CN=['姓名','性别','出生年月','班型','原画室','高中','城市','电话','身份证','宿舍房型','房间号','床位','父亲','父亲电话','母亲','母亲电话','文化成绩','复读分','学习时长','报到起','报到止','省','市','县/区','病史','确认人','监护人','确认日期','提交时间'];
+// 校考模式：在「班型」后插入「是否本画室学生」列（带幂等判断，重复执行不会叠加）
+if(MODE==='xiaokao'&&TABLE_COLS.indexOf('is_own_student')<0){
+  const _ci=TABLE_COLS.indexOf('class_type')+1;
+  TABLE_COLS.splice(_ci,0,'is_own_student');
+  TABLE_CN.splice(_ci,0,'是否本画室学生');
+}
+// 导出表头：联考 22 列；校考在「变更宿舍」后插入「是否本画室学生」
+function exportHeaders(){
+  const h=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
+  if(MODE==='xiaokao')h.splice(h.length-1,0,'是否本画室学生');
+  return h;
+}
+// 提交结果 / 详情弹窗的字段清单（校考追加「联考是否本画室学生」）
+function FORM_FIELDS(){
+  if(MODE!=='xiaokao')return FIELDS;
+  const out=FIELDS.slice();
+  if(out.some(f=>f[1]==='is_own_student'))return out;
+  const i=out.findIndex(f=>f[1]==='class_type');
+  out.splice(i>=0?i+1:out.length,0,['联考是否本画室学生','is_own_student']);
+  return out;
+}
 
 const EXPORT_COLS=['id','name','gender','isReread','high_school','city','birthday','start_date','class_type','phone','id_card','address','repeat_score','father_name','father_phone','mother_name','mother_phone','dorm_room','dorm_type','culture_score','changeroom','remark'];
 const EXPORT_CN=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
@@ -460,7 +545,10 @@ const PER_PAGE=20;
 var __adminBooted=false;
 function route(){document.getElementById('studentApp').style.display='none';document.getElementById('adminApp').style.display='flex';if(!__adminBooted){__adminBooted=true;switchPanel('data');startAdmin()}}
 window.addEventListener('hashchange',route);
-route();
+// 延后到脚本执行完毕再路由：后台状态变量（allRecords / allDataCache 等）声明在文件后段，
+// 若在此处立即调用会触发暂时性死区（Cannot access before initialization），导致后台空白。
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',route);
+else setTimeout(route,0);
 
 // ═══════════ 学生端 ═══════════
 function esc(s){const d=document.createElement('div');d.textContent=s||'-';return d.innerHTML}
@@ -475,6 +563,53 @@ function formatTime(ts){
 }
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._tid);t._tid=setTimeout(()=>t.classList.remove('show'),2500)}
 function toggleConfirm(){const c=document.getElementById('confirmCheck');const s=document.getElementById('confirmSection');const f=document.getElementById('confirmFields');const d=document.getElementById('confirmDate');if(c.checked){s.classList.add('confirmed');f.classList.add('open');d.required=true}else{s.classList.remove('confirmed');f.classList.remove('open');d.required=false}}
+// 选择登记类型 → 进入对应表单
+function pickMode(m){
+  if(!MODES[m])return;
+  MODE=m;
+  try{history.replaceState(null,'',location.pathname+'?type='+m+location.hash)}catch(e){}
+  applyMode();
+  window.scrollTo(0,0);
+}
+
+// 按当前 MODE 渲染标题 / 班型 / 专属字段，并切到表单视图
+function applyMode(){
+  const cfg=MODES[MODE];
+  if(!cfg)return;
+  document.title=cfg.label+' · 姜浩张超画室';
+  const h=document.getElementById('formHeader').querySelector('h1');
+  if(h)h.textContent=cfg.label;
+
+  const sel=document.getElementById('classTypeSelect');
+  sel.innerHTML='<option value="">请选择班型</option>'
+    +cfg.classes.map(function(c){return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>'}).join('');
+  const hint=document.getElementById('classTypeHint');
+  if(hint)hint.textContent=cfg.classHint||'';
+
+  const own=document.getElementById('ownStudentField');
+  if(own){
+    own.style.display=cfg.ownStudent?'':'none';
+    const os=own.querySelector('select');
+    if(os)os.required=!!cfg.ownStudent;
+  }
+  const origin=document.getElementById('originStudioField');
+  if(origin)origin.style.display='none';
+
+  // 各模式独立的本地存储键
+  PENDING_KEY='enrollment_pending_'+MODE;
+  DRAFT_KEY='enrollment_draft_'+MODE;
+  TRASH_KEY='enrollment_trash_'+MODE;
+  HIST_KEY='enrollment_history_'+MODE;
+
+  document.getElementById('modeChooser').style.display='none';
+  document.getElementById('formHeader').style.display='';
+  document.getElementById('enrollmentForm').style.display='';
+
+  if(loadDraft())toast('已恢复上次填写的内容');
+  renderPendingTip();
+  setTimeout(function(){flushPending()},1200);
+}
+
 // 京杭班 → 显示必填「原画室」
 function toggleOriginStudio(){
   const sel=document.getElementById('classTypeSelect');
@@ -490,7 +625,7 @@ function toggleOriginStudio(){
 function closeResult(){document.getElementById('overlay').classList.remove('show');document.getElementById('enrollmentForm').reset();toggleConfirm();document.getElementById('confirmCheck').checked=false;clearDraft()}
 
 // 表单防丢：自动暂存 + 关闭提醒
-const DRAFT_KEY='enrollment_draft';
+let DRAFT_KEY='enrollment_draft_'+(MODE||'liankao');
 function saveDraft(){
   const fd=new FormData(document.getElementById('enrollmentForm'));
   const d={};fd.forEach((v,k)=>{d[k]=v});
@@ -517,9 +652,8 @@ function loadDraft(){
 function clearDraft(){localStorage.removeItem(DRAFT_KEY)}
 document.getElementById('enrollmentForm').addEventListener('input',saveDraft);
 window.addEventListener('beforeunload',function(e){const f=document.getElementById('enrollmentForm');const a=Array.from(f.querySelectorAll('input[type=text],input[type=tel],textarea,select')).some(el=>el.value.trim());if(a){e.preventDefault();e.returnValue=''}});
-if(loadDraft())toast('已恢复上次填写的内容')
-renderPendingTip();
-setTimeout(function(){flushPending()},1200);
+// 初始化：URL 带 type 直接进对应表单；不带则停在选择页
+if(MODE)applyMode();
 
 // iOS 键盘弹出自动滚动到输入框
 document.querySelectorAll('input,textarea,select').forEach(el=>{
@@ -541,6 +675,14 @@ async function handleSubmit(e){
   // 京杭班必须填写原画室
   if(data.class_type==='京杭班'&&!(data.origin_studio||'').trim()){
     toast('选报京杭班请填写原画室');btn.disabled=false;btn.textContent='提交登记';return false;
+  }
+  // 校考：必须选择「联考是否是本画室学生」；联考模式则不带该字段
+  if(MODES[MODE]&&MODES[MODE].ownStudent){
+    if(!(data.is_own_student||'').trim()){
+      toast('请选择「联考是否是本画室学生」');btn.disabled=false;btn.textContent='提交登记';return false;
+    }
+  }else{
+    delete data.is_own_student;
   }
   // 原画室：学生填了就提交（不因班型变化而丢弃）；留空则不发送该字段，避免字段污染
   if(!(data.origin_studio||'').trim())delete data.origin_studio;
@@ -565,7 +707,7 @@ async function handleSubmit(e){
   }
   dequeuePending(data);
 
-  let html='';FIELDS.forEach(([l,k])=>{html+=`<tr><td>${l}</td><td>${esc(data[k])}</td></tr>`});
+  let html='';FORM_FIELDS().forEach(([l,k])=>{html+=`<tr><td>${l}</td><td>${esc(data[k])}</td></tr>`});
   document.getElementById('resultTable').innerHTML=html;
   document.getElementById('overlay').classList.add('show');
   clearDraft();
@@ -700,7 +842,7 @@ async function loadRecords(){
   try{
     const q=document.getElementById('searchInput').value.trim();
     const cf=document.getElementById('classFilter').value;
-    let url=SB_URL+'/rest/v1/enroll_record?select=*&order=created_at.desc&limit=1000';
+    let url=SB_URL+'/rest/v1/'+TBL()+'?select=*&order=created_at.desc&limit=1000';
     let filters=[];
     if(cf) filters.push(`class_type=eq.${encodeURIComponent(cf)}`);
     if(q){
@@ -891,8 +1033,8 @@ function getSelected(){return allRecords.filter(r=>selected.has(r.id))}
 async function batchExport(){
   const recs=getSelected();if(!recs.length){alert('请先勾选');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
-  const headers=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
-  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
+  const headers=exportHeaders();
+  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',...(MODE==='xiaokao'?[(r.is_own_student||'')]:[]),(r.origin_studio||'').trim()]});
   rows.unshift(headers);const ws=XLSX.utils.aoa_to_sheet(rows);const range=XLSX.utils.decode_range(ws['!ref']||'A1:V1');
   for(let c=range.s.c;c<=range.e.c;c++){const cell=XLSX.utils.encode_cell({r:0,c:c});if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}}}
   ws['!cols']=[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8].map(w=>({wch:w}));
@@ -903,7 +1045,7 @@ async function batchDelete(){
   const recs=getSelected();if(!recs.length){alert('请先勾选');return}
   if(!confirm('删除'+recs.length+'条？移到回收站。'))return;
   const now=new Date().toISOString();const expired=new Date(Date.now()+180*86400000).toISOString();const trash=getTrash();
-  for(const r of recs){trash.push({...r,_deleted_at:now,_expires_at:expired});await fetch(SB_URL+'/rest/v1/enroll_record?id=eq.'+r.id,{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}})}
+  for(const r of recs){trash.push({...r,_deleted_at:now,_expires_at:expired});await fetch(SB_URL+'/rest/v1/'+TBL()+'?id=eq.'+r.id,{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}})}
   saveTrash(trash);clearSelect();await loadRecords();toast('已删除'+recs.length+'条');logHistory('批量删除','删除'+recs.length+'条');
 }
 
@@ -921,12 +1063,12 @@ function formatBirthday(b){
 async function exportExcel(){
   if(allRecords.length===0){alert('暂无数据');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
-  const headers=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
+  const headers=exportHeaders();
   const rows=allRecords.map((r,i)=>{
     const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');
     const isReread=(r.repeat_score&&r.repeat_score.trim())?'是':'否';
     const birthdayFmt=formatBirthday(r.birthday);
-    return [i+1,r.name||'',r.gender||'',isReread,r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()];
+    return [i+1,r.name||'',r.gender||'',isReread,r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',...(MODE==='xiaokao'?[(r.is_own_student||'')]:[]),(r.origin_studio||'').trim()];
   });
   rows.unshift(headers);
   const ws=XLSX.utils.aoa_to_sheet(rows);
@@ -1004,7 +1146,7 @@ async function saveEdit(){
   const timeout=setTimeout(()=>controller.abort(),10000);
 
   try{
-    const r=await fetch(SB_URL+'/rest/v1/enroll_record?id=eq.'+editingId,{
+    const r=await fetch(SB_URL+'/rest/v1/'+TBL()+'?id=eq.'+editingId,{
       method:'PATCH',
       headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'},
       body:JSON.stringify(data),
@@ -1037,7 +1179,7 @@ async function deleteOne(id){
     const trash=getTrash();
     trash.push({...r,_deleted_at:now,_expires_at:expired});
     saveTrash(trash);
-    await fetch(SB_URL+'/rest/v1/enroll_record?id=eq.'+id,{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+    await fetch(SB_URL+'/rest/v1/'+TBL()+'?id=eq.'+id,{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
     allRecords=allRecords.filter(x=>x.id!==id);
     renderTable();toast('已移到回收站');
     logHistory('删除记录','删除 '+r.name);
@@ -1054,7 +1196,7 @@ async function clearAll(){
     });
     trash.push(...allRecords);
     saveTrash(trash);
-    await fetch(SB_URL+'/rest/v1/enroll_record?id=gt.0',{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+    await fetch(SB_URL+'/rest/v1/'+TBL()+'?id=gt.0',{method:'DELETE',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
     allRecords=[];renderTable();toast('已移到回收站（保留180天）');
     logHistory('清空数据','共 '+trash.length+' 条移入回收站');
   }catch(e){toast('操作失败')}
@@ -1216,7 +1358,6 @@ function exportCheck(){
 }
 
 // ═══════════ 回收站 ═══════════
-const TRASH_KEY='enrollment_trash';
 function getTrash(){try{return JSON.parse(localStorage.getItem(TRASH_KEY)||'[]')}catch(e){return[]}}
 function saveTrash(d){localStorage.setItem(TRASH_KEY,JSON.stringify(d))}
 function loadTrash(){
@@ -1238,7 +1379,7 @@ async function restoreTrash(i){
   const record={...item};delete record._deleted_at;delete record._expires_at;
   delete record.id;delete record.created_at;
   try{
-    await fetch(SB_URL+'/rest/v1/enroll_record',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(record)});
+    await fetch(SB_URL+'/rest/v1/'+TBL()+'',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(record)});
     saveTrash(trash);loadTrash();await loadRecords();toast('已恢复');
     logHistory('恢复数据','恢复 '+record.name);
   }catch(e){toast('恢复失败')}
@@ -1248,7 +1389,7 @@ async function restoreAllTrash(){
   const trash=getTrash();
   for(const r of trash){
     const record={...r};delete record._deleted_at;delete record._expires_at;delete record.id;delete record.created_at;
-    try{await fetch(SB_URL+'/rest/v1/enroll_record',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(record)})}catch(e){}
+    try{await fetch(SB_URL+'/rest/v1/'+TBL()+'',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(record)})}catch(e){}
   }
   const count=trash.length;
   saveTrash([]);loadTrash();await loadRecords();toast('已恢复 '+count+' 条');
@@ -1269,7 +1410,6 @@ function emptyTrash(){
 }
 
 // ═══════════ 操作历史 ═══════════
-const HIST_KEY='enrollment_history';
 function logHistory(type,detail){
   const h=getHistory();
   h.unshift({time:new Date().toISOString(),type,detail});
