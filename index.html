@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v28';
+const VERSION='2026-12-01-v29';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -835,8 +835,6 @@ function rebuildCols(){
   TABLE_COLS=TABLE_COLS_BASE.slice();
   TABLE_CN=TABLE_CN_BASE.slice();
   if(MODE==='xiaokao'){
-    const ri=TABLE_COLS.indexOf('repeat_score');
-    if(ri>=0){TABLE_COLS.splice(ri,1);TABLE_CN.splice(ri,1);}   // 校考无联考成绩
     const ci=TABLE_COLS.indexOf('class_type')+1;
     TABLE_COLS.splice(ci,0,'is_own_student');                    // 校考专属列
     TABLE_CN.splice(ci,0,'是否本画室学生');
@@ -854,7 +852,7 @@ function exportHeaders(){
 // 提交结果 / 详情弹窗的字段清单（校考追加「联考是否本画室学生」）
 function FORM_FIELDS(){
   if(MODE!=='xiaokao')return FIELDS;
-  const out=FIELDS.filter(f=>f[1]!=='repeat_score');   // 校考无「联考成绩」
+  const out=FIELDS.map(f=>f[1]==='repeat_score'?['复读分数','repeat_score']:f);   // 校考同样收集复读分数
   if(out.some(f=>f[1]==='is_own_student'))return out;
   const i=out.findIndex(f=>f[1]==='class_type');
   out.splice(i>=0?i+1:out.length,0,['联考是否本画室学生','is_own_student']);
@@ -969,13 +967,19 @@ function applyMode(){
   // 校考默认勾选「校考结束」
   const s4=document.getElementById('s4');
   if(s4)s4.checked=!!cfg.ownStudent;
-  // 校考没有「联考成绩」：隐藏该项并清空，避免残留值被带进提交
+  // 复读分数：联考叫「联考成绩」，校考叫「复读分数」；都非必填，未填即视为应届生
   const rs=document.getElementById('repeatScoreField');
   if(rs){
-    const hide=cfg.ownStudent;   // 校考模式即隐藏
-    rs.style.display=hide?'none':'';
+    rs.style.display='';
+    const lbl=rs.querySelector('label');
+    if(lbl)lbl.innerHTML=cfg.ownStudent
+      ? '复读分数<span class="opt">非必填 · 复读生填写</span>'
+      : '联考成绩<span class="opt">复读生填写</span>';
     const ri=document.getElementById('repeatScoreInput');
-    if(ri&&hide)ri.value='';
+    if(ri){
+      ri.required=false;
+      ri.placeholder=cfg.ownStudent?'复读生填去年联考分，应届生留空':'复读生填写';
+    }
   }
   const origin=document.getElementById('originStudioField');
   if(origin)origin.style.display='none';
@@ -1072,8 +1076,8 @@ async function handleSubmit(e){
   }else{
     delete data.is_own_student;
   }
-  // 校考无「联考成绩」：隐藏的输入框仍会被 FormData 收集，必须显式剔除
-  if(MODES[MODE]&&MODES[MODE].ownStudent)delete data.repeat_score;
+  // 复读分数为选填：留空则不发送，避免把空串写进库；填了才提交
+  if(!(data.repeat_score||'').trim())delete data.repeat_score;
   // 原画室：学生填了就提交（不因班型变化而丢弃）；留空则不发送该字段，避免字段污染
   if(!(data.origin_studio||'').trim())delete data.origin_studio;
   const dad=(data.father_name||'').trim()||(data.father_phone||'').trim();
@@ -1588,7 +1592,7 @@ async function batchExport(){
   const recs=getSelected();if(!recs.length){alert('请先勾选');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
   const headers=exportHeaders();
-  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return MODE==='xiaokao'?[i+1,r.name||'',r.gender||'','',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()]:[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
+  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return MODE==='xiaokao'?[i+1,r.name||'',r.gender||'',((r.repeat_score&&String(r.repeat_score).trim())?'复读生':'应届生'),r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,(r.repeat_score||''),r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()]:[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
   rows.unshift(headers);
   if(MODE==='xiaokao')rows.unshift(['2027届校考学生总名单']);
   const ws=XLSX.utils.aoa_to_sheet(rows);
@@ -1625,7 +1629,7 @@ async function exportExcel(){
   const rows=allRecords.map((r,i)=>{
     const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');
     const birthdayFmt=formatBirthday(r.birthday);
-    if(MODE==='xiaokao')return [i+1,r.name||'',r.gender||'','',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()];
+    if(MODE==='xiaokao')return [i+1,r.name||'',r.gender||'',((r.repeat_score&&String(r.repeat_score).trim())?'复读生':'应届生'),r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,(r.repeat_score||''),r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',((r.is_own_student==='是')?'本校':((r.is_own_student==='否')?'外校':'')),(r.origin_studio||'').trim()];
     return [i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()];
   });
   rows.unshift(headers);
