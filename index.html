@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v16';
+const VERSION='2026-12-01-v17';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -261,9 +261,24 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 .student-body .hint{color:#A0968A;font-size:11.5px}
 .student-body .req{color:#B4432F}
 /* 学习时长等胶囊：选中金棕渐变 */
-.student-body .pill{border:1.5px solid #EAE1D2;border-radius:10px;background:#FCFAF5;transition:.16s}
-.student-body .pill input:checked+label{color:#fff;font-weight:600}
-.student-body .pill:has(input:checked){background:linear-gradient(135deg,#C9A961,#A67C3D);border-color:#A67C3D}
+/* 学习时长等胶囊：边框只画在 label 上（容器再加一层会出现双框），选中态直接落在 label 上。
+   注意：原来只把文字改白、背景仍是旧的浅蓝 #EFF6FF，导致浅蓝底配白字看不清；
+   也不能依赖 :has()（微信内置浏览器不支持）。 */
+.student-body .pill{border:none;background:transparent;transition:.16s}
+.student-body .pill label{border:1.5px solid #EAE1D2;border-radius:12px;background:#FCFAF5;
+  padding:9px 15px;font-size:13.5px;color:#4A443C;font-weight:500}
+.student-body .pill input:checked+label{background:linear-gradient(135deg,#C9A961,#A67C3D);
+  border-color:#A67C3D;color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(166,124,61,.22)}
+/* 手机端四项均分两列，避免出现「3+1」那种最后一项单独占行的排版 */
+@media(max-width:480px){
+  .student-body .pill-group{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .student-body .pill label{text-align:center}
+}
+/* 确认勾选框 */
+.student-body .check-row input:checked+.check-box{background:#A67C3D;border-color:#A67C3D}
+/* 已确认区块的底色 */
+.student-body .section.confirmed .check-row{background:#F5EDE0}
+.student-body .section.confirmed .check-row label{color:#8A6530;font-weight:600}
 /* 提交按钮 */
 .student-body .submit-area{padding:22px 26px 30px}
 .student-body #submitBtn,.student-body .submit-area button{
