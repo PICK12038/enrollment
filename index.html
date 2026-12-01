@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v20';
+const VERSION='2026-12-01-v21';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -335,28 +335,66 @@ table.admin-table tbody td:nth-child(1),table.admin-table tbody td:nth-child(2),
 table.admin-table tbody tr:nth-child(even) td:nth-child(1),table.admin-table tbody tr:nth-child(even) td:nth-child(2),table.admin-table tbody tr:nth-child(even) td:nth-child(3){background:#FCFAF5}
 table.admin-table tbody tr:hover td:nth-child(1),table.admin-table tbody tr:hover td:nth-child(2),table.admin-table tbody tr:hover td:nth-child(3){background:#FBF4E6}
 table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody tr.row-selected td:nth-child(2),table.admin-table tbody tr.row-selected td:nth-child(3){background:#F7E9CF!important}
+/* ══════════ 学生端入口页排版 v2 ══════════ */
+/* 关键修复：.student-body 是 flex 容器，默认 align-items:stretch 会把卡片拉满整屏高，
+   导致内容只占 300px、卡片却有 800px 高。改为顶部对齐 + 高度自适应。 */
+.student-body{align-items:flex-start;padding:24px 16px 40px}
+.student-body .container{max-width:440px;border-radius:22px;box-shadow:0 10px 40px rgba(120,95,50,.10);border:1px solid #F2EBDE}
+#modeChooser{padding:34px 24px 0}
+.mc-brand{text-align:center;font-size:12px;letter-spacing:3px;color:#A67C3D;font-weight:600;margin-bottom:24px}
+.mc-head{margin-bottom:26px}
+.mc-head h1{font-size:25px;font-weight:800;letter-spacing:1px;margin-bottom:8px;color:#2D2A26}
+.mc-sub{font-size:13.5px;color:#A0968A}
+.mc-cards{display:flex;flex-direction:column;gap:12px}
+.mc-card{padding:20px 18px;border-radius:16px;border:1.5px solid #EAE1D2;position:relative;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.mc-card:hover{border-color:#C9A961;box-shadow:0 8px 24px rgba(120,95,50,.10);transform:translateY(-2px)}
+.mc-tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:6px;letter-spacing:1px;
+  margin-bottom:10px;background:#F5EDE0;color:#A67C3D;font-weight:600}
+.mc-title{font-size:17px;font-weight:700;margin-bottom:6px;color:#2D2A26}
+.mc-desc{font-size:12.5px;line-height:1.6;color:#8A8178;padding-right:26px}
+.mc-arrow{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:16px;color:#DCC49A;
+  line-height:1;float:none;margin:0}
+.mc-foot{text-align:center;font-size:11.5px;color:#C4BAAB;letter-spacing:.5px;padding:26px 0 24px}
+/* 底部版本信息：与入口页留白协调 */
+.footer-text{text-align:center;font-size:11.5px;color:#C4BAAB;letter-spacing:.5px;padding:26px 0 28px}
+/* 入口页：内容少时垂直居中，切到表单后恢复顶部对齐 */
+.student-body.chooser-mode{align-items:center;padding-top:0;padding-bottom:0;min-height:100vh}
+@media(min-width:768px){
+  .student-body{padding-top:7vh}
+  .student-body.chooser-mode{padding-top:0}
+}
+@media(max-width:480px){
+  .student-body{padding:16px 12px 32px}
+  .student-body .container{border-radius:18px}
+  #modeChooser{padding:28px 20px 0}
+  .mc-head h1{font-size:22px}
+  .mc-card{padding:18px 16px}
+}
 </style>
 </head>
 <body>
 
 <!-- ═══════════ 学生端 ═══════════ -->
-<div id="studentApp" class="student-body">
+<div id="studentApp" class="student-body chooser-mode">
 <div class="container">
 <!-- 入口：先选登记类型 -->
 <div id="modeChooser">
+  <div class="mc-brand">姜浩张超画室</div>
   <div class="mc-head"><h1>入学登记</h1><div class="mc-sub">请选择要填写的登记表</div></div>
   <div class="mc-cards">
     <div class="mc-card" onclick="pickMode('liankao')">
-      <span class="mc-tag">联考</span><span class="mc-arrow">›</span>
+      <span class="mc-tag">联考</span><span class="mc-arrow">&#x276F;</span>
       <div class="mc-title">联考入学登记表</div>
       <div class="mc-desc">面向联考方向的学员，填写后进入联考班型登记</div>
     </div>
     <div class="mc-card" onclick="pickMode('xiaokao')">
-      <span class="mc-tag">校考</span><span class="mc-arrow">›</span>
+      <span class="mc-tag">校考</span><span class="mc-arrow">&#x276F;</span>
       <div class="mc-title">校考入学登记表</div>
       <div class="mc-desc">面向校考方向的学员，填写后进入美院 / 影视 / 动漫专项登记</div>
     </div>
   </div>
+  <div class="mc-foot" style="display:none"></div>
 </div>
 <div class="header" id="formHeader" style="display:none"><h1>学员报名登记表</h1><div class="desc">请如实填写，标注 <span style="color:#DC2626">*</span> 为必填项。</div><div class="divider"></div></div>
 <form id="enrollmentForm" style="display:none" onsubmit="return handleSubmit(event)">
@@ -404,7 +442,7 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
 </div>
 <div class="submit-area"><button type="submit" class="btn-submit" id="submitBtn">提交登记</button></div>
 </form>
-<div class="footer-text">姜浩张超画室 · 版本 2026.11.16</div>
+<div class="footer-text" id="footerText">姜浩张超画室</div>
 </div>
 </div>
 
@@ -785,6 +823,9 @@ function pickMode(m){
 function applyMode(){
   const cfg=MODES[MODE];
   if(!cfg)return;
+  // 离开入口页后取消居中，恢复表单的顶部对齐
+  const _sa=document.getElementById('studentApp');
+  if(_sa)_sa.classList.remove('chooser-mode');
   document.title=cfg.label+' · 姜浩张超画室';
   const h=document.getElementById('formHeader').querySelector('h1');
   if(h)h.textContent=cfg.label;
@@ -874,6 +915,7 @@ document.getElementById('enrollmentForm').addEventListener('input',saveDraft);
 window.addEventListener('beforeunload',function(e){const f=document.getElementById('enrollmentForm');const a=Array.from(f.querySelectorAll('input[type=text],input[type=tel],textarea,select')).some(el=>el.value.trim());if(a){e.preventDefault();e.returnValue=''}});
 // 初始化：URL 带 type 直接进对应表单；不带则停在选择页
 if(MODE)applyMode();
+(function(){var el=document.getElementById('footerText');if(el)el.textContent='姜浩张超画室 · 版本 '+VERSION;})();
 
 // iOS 键盘弹出自动滚动到输入框
 document.querySelectorAll('input,textarea,select').forEach(el=>{
