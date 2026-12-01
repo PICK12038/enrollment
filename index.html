@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v15';
+const VERSION='2026-12-01-v16';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -152,11 +152,13 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 .mc-desc{font-size:13px;color:var(--text2);line-height:1.6}
 .mc-arrow{float:right;color:var(--text3);font-size:18px;margin-top:-30px}
 /* ── 后台：联考 / 校考 数据切换 ── */
-.type-switch{display:inline-flex;gap:6px;margin-left:14px;vertical-align:middle}
-.type-switch button{font-size:12px;padding:5px 16px;border-radius:999px;border:1px solid var(--border);
-  background:#fff;color:var(--text2);cursor:pointer;transition:.15s;font-family:inherit}
-.type-switch button:hover{border-color:#A67C3D;color:#A67C3D}
-.type-switch button.active{background:#A67C3D;color:#fff;border-color:#A67C3D;font-weight:600}
+.type-switch{display:inline-flex;gap:10px;margin-left:18px;vertical-align:middle;align-items:center}
+.type-switch button{font-size:14px;font-weight:600;letter-spacing:1px;padding:9px 28px;min-width:98px;
+  border-radius:999px;border:1.5px solid #E7DFD0;
+  background:#fff;color:#57534E;cursor:pointer;transition:.16s;font-family:inherit;line-height:1.2}
+.type-switch button:hover{border-color:#C9A961;color:#A67C3D;background:#FDF8F0}
+.type-switch button.active{background:linear-gradient(135deg,#C9A961,#A67C3D);color:#fff;border-color:#A67C3D;
+  font-weight:700;box-shadow:0 3px 10px rgba(166,124,61,.24)}
 
 /* ══════════════ 后台视觉规范 v2 ══════════════ */
 .admin-body{background:#F7F4EE}
@@ -231,7 +233,8 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
   #channelInfo{display:none}
   .topbar{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
   .topbar .title{font-size:14px}
-  .type-switch{margin-left:0}
+  .type-switch{margin-left:0;gap:8px}
+  .type-switch button{font-size:13px;padding:8px 20px;min-width:84px}
   .kpi-value{font-size:22px}
   .kpi{padding:12px 14px}
 }
