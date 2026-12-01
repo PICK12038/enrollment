@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v11';
+const VERSION='2026-12-01-v12';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -179,7 +179,7 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <div class="section"><div class="section-title">1. 基本信息</div><div class="section-desc">请准确填写个人资料</div>
 <div class="field-row"><div class="field"><label>姓名<span class="req">*</span></label><input type="text" name="name" placeholder="请输入姓名" required></div><div class="field" style="max-width:100px"><label>性别<span class="req">*</span></label><select name="gender" required><option value="">-</option><option value="男">男</option><option value="女">女</option></select></div></div>
 <div class="field"><label>出生年月<span class="req">*</span></label><input type="text" name="birthday" placeholder="如 2008年6月" required><div class="hint">格式：年份+月份，如 2008年6月</div></div>
-<div class="field-row"><div class="field"><label>文化成绩<span class="req">*</span></label><input type="text" name="culture_score" placeholder="如 350-400" required><div class="hint">填入大致分数区间即可</div></div><div class="field"><label>联考成绩<span class="opt">复读生填写</span></label><input type="text" name="repeat_score" placeholder="复读生填写"></div></div>
+<div class="field-row"><div class="field"><label>文化成绩<span class="req">*</span></label><input type="text" name="culture_score" placeholder="如 350-400" required><div class="hint">填入大致分数区间即可</div></div><div class="field" id="repeatScoreField"><label>联考成绩<span class="opt">复读生填写</span></label><input type="text" name="repeat_score" id="repeatScoreInput" placeholder="复读生填写"></div></div>
 <div class="field"><label>选报班级<span class="req">*</span></label><select name="class_type" id="classTypeSelect" required onchange="toggleOriginStudio()"><option value="">请选择班型</option></select><div id="classTypeHint" style="font-size:10px;color:var(--text3);margin-top:4px"></div></div>
 <div class="field" id="ownStudentField" style="display:none"><label>联考是否是本画室学生<span class="req">*</span></label><select name="is_own_student"><option value="">请选择</option><option value="是">是</option><option value="否">否</option></select></div>
 <div class="field" id="originStudioField" style="display:none"><label>原画室<span class="req">*</span></label><input type="text" name="origin_studio" id="originStudioInput" placeholder="你原画室是哪个画室的？"><div class="hint">选报京杭班需填写原画室名称</div></div>
@@ -357,10 +357,25 @@ const MODES={
     ownStudent:true     // 显示「联考是否是本画室学生」
   }
 };
+// ═══════════ 统一数据源配置 ═══════════
+// 所有业务表访问只从这里取表名：新增登记类型只需在此登记一条，
+// 避免表名散落各处导致串表；type 即类型标识，贯穿请求、导出、后台标题。
+const DATA_SOURCE={
+  liankao:{table:'enroll_record',  label:'联考', type:'liankao'},
+  xiaokao:{table:'enroll_xiaokao', label:'校考', type:'xiaokao'}
+};
 // URL 参数 ?type=liankao / ?type=xiaokao 决定模式；不带参数 = 先让学员选
 const _urlType=new URLSearchParams(location.search).get('type');
 let MODE=(_urlType==='xiaokao'||_urlType==='liankao')?_urlType:'';
-function TBL(){return (MODES[MODE]||MODES.liankao).table}
+// 统一取表名：无模式默认按联考处理；未知类型直接抛错，避免静默写错表
+function TBL(){
+  const key=MODE||'liankao';
+  const s=DATA_SOURCE[key];
+  if(!s)throw new Error('未知登记类型：'+key);
+  return s.table;
+}
+// 当前类型的展示标签（联考/校考），用于导出文件名、后台标题
+function TYPE_LABEL(){return (DATA_SOURCE[MODE||'liankao']||DATA_SOURCE.liankao).label}
 
 // ═══════════ 网络健壮性：超时 / 重试 / 断网补交 ═══════════
 // 页面在 GitHub Pages、数据库在 Supabase（Cloudflare 新加坡节点），国内弱网或部分运营商下
@@ -514,22 +529,26 @@ const FIELDS=[['姓名','name'],['性别','gender'],['出生年月','birthday'],
 
 const TABLE_COLS=['name','gender','birthday','class_type','origin_studio','high_school','city','phone','id_card','dorm_type','dorm_room','dorm_bed','father_name','father_phone','mother_name','mother_phone','culture_score','repeat_score','study_duration','start_date','end_date','province','home_city','district','medical_history','confirm_student','confirm_guardian','confirm_date','created_at'];
 const TABLE_CN=['姓名','性别','出生年月','班型','原画室','高中','城市','电话','身份证','宿舍房型','房间号','床位','父亲','父亲电话','母亲','母亲电话','文化成绩','复读分','学习时长','报到起','报到止','省','市','县/区','病史','确认人','监护人','确认日期','提交时间'];
-// 校考模式：在「班型」后插入「是否本画室学生」列（带幂等判断，重复执行不会叠加）
-if(MODE==='xiaokao'&&TABLE_COLS.indexOf('is_own_student')<0){
-  const _ci=TABLE_COLS.indexOf('class_type')+1;
-  TABLE_COLS.splice(_ci,0,'is_own_student');
-  TABLE_CN.splice(_ci,0,'是否本画室学生');
+// 校考模式：去掉「复读分」列、在「班型」后插入「是否本画室学生」列（带幂等判断，重复执行不会叠加）
+if(MODE==='xiaokao'){
+  const _ri=TABLE_COLS.indexOf('repeat_score');
+  if(_ri>=0){TABLE_COLS.splice(_ri,1);TABLE_CN.splice(_ri,1);}
+  if(TABLE_COLS.indexOf('is_own_student')<0){
+    const _ci=TABLE_COLS.indexOf('class_type')+1;
+    TABLE_COLS.splice(_ci,0,'is_own_student');
+    TABLE_CN.splice(_ci,0,'是否本画室学生');
+  }
 }
 // 导出表头：联考 22 列；校考在「变更宿舍」后插入「是否本画室学生」
 function exportHeaders(){
-  const h=['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
-  if(MODE==='xiaokao')h.splice(h.length-1,0,'是否本画室学生');
-  return h;
+  // 校考无「联考成绩」，对应的「是否复读生」「复读分数」两列一并去掉，改列「是否本画室学生」
+  if(MODE==='xiaokao')return ['序号','姓名','性别','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','是否本画室学生','备注'];
+  return ['序号','姓名','性别','是否复读生','高中名称','城市','出生日期','入学时间','班级','联系电话','身份证号','家庭地址','复读分数','父亲姓名','联系电话','母亲姓名','联系电话','宿舍号','几人间','文化分数','变更宿舍','备注'];
 }
 // 提交结果 / 详情弹窗的字段清单（校考追加「联考是否本画室学生」）
 function FORM_FIELDS(){
   if(MODE!=='xiaokao')return FIELDS;
-  const out=FIELDS.slice();
+  const out=FIELDS.filter(f=>f[1]!=='repeat_score');   // 校考无「联考成绩」
   if(out.some(f=>f[1]==='is_own_student'))return out;
   const i=out.findIndex(f=>f[1]==='class_type');
   out.splice(i>=0?i+1:out.length,0,['联考是否本画室学生','is_own_student']);
@@ -590,6 +609,14 @@ function applyMode(){
     own.style.display=cfg.ownStudent?'':'none';
     const os=own.querySelector('select');
     if(os)os.required=!!cfg.ownStudent;
+  }
+  // 校考没有「联考成绩」：隐藏该项并清空，避免残留值被带进提交
+  const rs=document.getElementById('repeatScoreField');
+  if(rs){
+    const hide=cfg.ownStudent;   // 校考模式即隐藏
+    rs.style.display=hide?'none':'';
+    const ri=document.getElementById('repeatScoreInput');
+    if(ri&&hide)ri.value='';
   }
   const origin=document.getElementById('originStudioField');
   if(origin)origin.style.display='none';
@@ -683,6 +710,8 @@ async function handleSubmit(e){
   }else{
     delete data.is_own_student;
   }
+  // 校考无「联考成绩」：隐藏的输入框仍会被 FormData 收集，必须显式剔除
+  if(MODES[MODE]&&MODES[MODE].ownStudent)delete data.repeat_score;
   // 原画室：学生填了就提交（不因班型变化而丢弃）；留空则不发送该字段，避免字段污染
   if(!(data.origin_studio||'').trim())delete data.origin_studio;
   const dad=(data.father_name||'').trim()||(data.father_phone||'').trim();
@@ -975,7 +1004,7 @@ async function exportFullData(){
     if(ws[addr])ws[addr].s={font:{bold:true,sz:11},fill:{fgColor:{rgb:'E8EAED'}},alignment:{horizontal:'center'}};
   }
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'全部数据');
-  XLSX.writeFile(wb,'学员全部数据_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  XLSX.writeFile(wb,TYPE_LABEL()+'_全部数据_'+new Date().toISOString().slice(0,10)+'.xlsx');
   logHistory('导出全部数据','导出 '+allRecords.length+' 条');
   toast('已导出 '+allRecords.length+' 条');
 }
@@ -1033,11 +1062,11 @@ async function batchExport(){
   const recs=getSelected();if(!recs.length){alert('请先勾选');return}
   try{await loadXLSX()}catch(e){alert(e.message);return}
   const headers=exportHeaders();
-  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',...(MODE==='xiaokao'?[(r.is_own_student||'')]:[]),(r.origin_studio||'').trim()]});
-  rows.unshift(headers);const ws=XLSX.utils.aoa_to_sheet(rows);const range=XLSX.utils.decode_range(ws['!ref']||'A1:V1');
+  const rows=recs.map((r,i)=>{const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');return MODE==='xiaokao'?[i+1,r.name||'',r.gender||'',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.is_own_student||''),(r.origin_studio||'').trim()]:[i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',formatBirthday(r.birthday),r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()]});
+  rows.unshift(headers);const ws=XLSX.utils.aoa_to_sheet(rows);const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:U1':'A1:V1'));
   for(let c=range.s.c;c<=range.e.c;c++){const cell=XLSX.utils.encode_cell({r:0,c:c});if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}}}
-  ws['!cols']=[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'选中数据');XLSX.writeFile(wb,'学员数据_'+recs.length+'条_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  ws['!cols']=(MODE==='xiaokao'?[6,8,6,18,10,12,12,10,13,20,30,8,13,8,13,8,8,10,8,10,8]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'选中数据');XLSX.writeFile(wb,TYPE_LABEL()+'_选中_'+recs.length+'条_'+new Date().toISOString().slice(0,10)+'.xlsx');
   logHistory('批量导出','导出'+recs.length+'条');toast('已导出'+recs.length+'条');
 }
 async function batchDelete(){
@@ -1065,20 +1094,20 @@ async function exportExcel(){
   const headers=exportHeaders();
   const rows=allRecords.map((r,i)=>{
     const addr=[r.province||'',r.home_city||'',r.district||''].filter(Boolean).join('');
-    const isReread=(r.repeat_score&&r.repeat_score.trim())?'是':'否';
     const birthdayFmt=formatBirthday(r.birthday);
-    return [i+1,r.name||'',r.gender||'',isReread,r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',...(MODE==='xiaokao'?[(r.is_own_student||'')]:[]),(r.origin_studio||'').trim()];
+    if(MODE==='xiaokao')return [i+1,r.name||'',r.gender||'',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.is_own_student||''),(r.origin_studio||'').trim()];
+    return [i+1,r.name||'',r.gender||'',(r.repeat_score&&r.repeat_score.trim())?'是':'否',r.high_school||'',r.city||'',birthdayFmt,r.start_date||'',r.class_type||'',r.phone||'',r.id_card||'',addr,r.repeat_score||'',r.father_name||'',r.father_phone||'',r.mother_name||'',r.mother_phone||'',r.dorm_room||'',r.dorm_type||'',r.culture_score||'','',(r.origin_studio||'').trim()];
   });
   rows.unshift(headers);
   const ws=XLSX.utils.aoa_to_sheet(rows);
-  const range=XLSX.utils.decode_range(ws['!ref']||'A1:V1');
+  const range=XLSX.utils.decode_range(ws['!ref']||(MODE==='xiaokao'?'A1:U1':'A1:V1'));
   for(let c=range.s.c;c<=range.e.c;c++){
     const cell=XLSX.utils.encode_cell({r:0,c:c});
     if(ws[cell])ws[cell].s={font:{bold:true,sz:11,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'4472C4'}},alignment:{horizontal:'center',vertical:'center'}};
   }
-  ws['!cols']=[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8].map(w=>({wch:w}));
+  ws['!cols']=(MODE==='xiaokao'?[6,8,6,18,10,12,12,10,13,20,30,8,13,8,13,8,8,10,8,10,8]:[6,8,6,10,18,10,12,12,10,13,20,30,10,8,13,8,13,8,8,10,8,8]).map(w=>({wch:w}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'登记数据');
-  XLSX.writeFile(wb,'学员登记数据_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  XLSX.writeFile(wb,TYPE_LABEL()+'_登记数据_'+new Date().toISOString().slice(0,10)+'.xlsx');
   logHistory('导出Excel','导出 '+allRecords.length+' 条记录');
 }
 
@@ -1113,7 +1142,7 @@ function editRecord(id){
   editingRecord={...r};
   document.getElementById('editId').textContent='ID: '+id;
   let html='';
-  EDIT_FIELDS.forEach(f=>{
+  EDIT_FIELDS.filter(f=>!(MODE==='xiaokao'&&f.name==='repeat_score')).forEach(f=>{
     const v=r[f.name]||'';
     if(f.type==='select'){
       html+=`<div class="field" style="margin-bottom:8px"><label>${f.label}</label><select id="ef_${f.name}">${f.opts.map(o=>`<option value="${o}" ${v===o?'selected':''}>${o}</option>`).join('')}</select></div>`;
@@ -1227,7 +1256,8 @@ function validateRecord(r){
   const score=(r.culture_score||'').trim();
   const rScore=(r.repeat_score||'').trim();
 
-  const VALID_CLASSES=['VIP','港澳台','定制班','清央国','超能班','超重班','全能班','丰泰班','南山湖','华侨班','京杭班'];
+  // 班型白名单按模式取，否则校考数据会被判成「不是有效班型」
+  const VALID_CLASSES=(MODE==='xiaokao')?MODES.xiaokao.classes:['VIP','港澳台','定制班','清央国','超能班','超重班','全能班','丰泰班','南山湖','华侨班','京杭班'];
   const VALID_DORMS=['2人间','4人间','6人间','8人间'];
   const VALID_GENDER=['男','女'];
   const MOBILE_PREFIX=/^1[3-9]\d{9}$/;
