@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v19';
+const VERSION='2026-12-01-v20';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -296,6 +296,16 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#F7E9CF!impor
 .mc-sub{color:#A0968A}
 .mc-title{color:#2D2A26}
 .mc-desc{color:#8A8178}
+/* 侧边栏二级菜单：登记数据 -> 联考 / 校考 */
+.sub-nav{padding:0 0 6px}
+.sub-item{padding:8px 20px 8px 42px;font-size:12.5px;color:#8A8178;cursor:pointer;
+  border-left:3px solid transparent;transition:.15s;position:relative}
+.sub-item::before{content:'';position:absolute;left:26px;top:50%;width:5px;height:5px;border-radius:50%;
+  background:#DCC49A;transform:translateY(-50%)}
+.sub-item:hover{background:#FBF7EF;color:#A67C3D}
+.sub-item.active{color:#A67C3D;font-weight:700;background:#FDF4E7;border-left-color:#A67C3D}
+.sub-item.active::before{background:#A67C3D}
+
 /* 列控制面板 */
 .col-panel{position:fixed;top:96px;right:36px;z-index:80;background:#fff;border:1px solid #EAE1D2;
   border-radius:14px;box-shadow:0 16px 40px rgba(60,50,30,.16);padding:14px;width:330px;max-height:70vh;overflow-y:auto}
@@ -403,6 +413,10 @@ table.admin-table tbody tr.row-selected td:nth-child(1),table.admin-table tbody 
 <div class="sidebar">
 <div class="brand">管理后台</div>
 <div class="nav-item active" data-panel="data" onclick="switchPanel('data')"><span>&#x1F4CB;</span> 登记数据</div>
+<div class="sub-nav" id="subNav">
+  <div class="sub-item active" data-type="liankao" onclick="switchType('liankao')">联考登记数据</div>
+  <div class="sub-item" data-type="xiaokao" onclick="switchType('xiaokao')">校考登记数据</div>
+</div>
 <div class="nav-item" data-panel="full" onclick="switchPanel('full')"><span>&#x1F50D;</span> 全部数据</div>
 <div class="nav-item" data-panel="check" onclick="switchPanel('check')"><span>&#x2705;</span> 数据校验</div>
 <div class="nav-item" data-panel="trash" onclick="switchPanel('trash')"><span>&#x1F5D1;</span> 回收站</div>
@@ -1580,6 +1594,8 @@ function syncTypeUI(){
   for(let i=0;i<btns.length;i++)btns[i].classList.toggle('active',btns[i].getAttribute('data-type')===cur);
   const tt=document.getElementById('topTitle');
   if(tt)tt.textContent=cfg.label+'登记数据';
+  const subs=document.querySelectorAll('#subNav .sub-item');
+  for(let i=0;i<subs.length;i++)subs[i].classList.toggle('active',subs[i].getAttribute('data-type')===cur);
   document.title=cfg.label+'登记后台 · 姜浩张超画室';
   try{renderClassFilter()}catch(e){}   // 班型筛选下拉跟着类型换
 }
@@ -1587,7 +1603,6 @@ function syncTypeUI(){
 function switchType(t){
   if(!DATA_SOURCE[t]||t===(MODE||'liankao'))return;
   const label=DATA_SOURCE[t].label;
-  if(!confirm('切换到「'+label+'」数据？\n当前页面的筛选与勾选状态会重置。'))return;
   MODE=t;
   try{history.replaceState(null,'',location.pathname+'?type='+t+location.hash)}catch(e){}
   rebuildCols();                       // 列结构按新模式重建
@@ -1596,6 +1611,7 @@ function switchType(t){
   TRASH_KEY='enrollment_trash_'+t;
   HIST_KEY='enrollment_history_'+t;
   allDataCache=null;cacheTimestamp=0;
+  sessionStorage.setItem('adminPage','1');
   syncTypeUI();
   loadColPref();
   switchPanel('data');
