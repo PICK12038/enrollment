@@ -7,7 +7,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-xk1';
+const VERSION='2026-12-01-xk2';
 const savedVer=localStorage.getItem('xiaokao_version');
 localStorage.setItem('xiaokao_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -149,7 +149,7 @@ table.admin-table tbody tr.row-selected:nth-child(even){background:#DBEAFE!impor
 <div class="field-row"><div class="field"><label>姓名<span class="req">*</span></label><input type="text" name="name" placeholder="请输入姓名" required></div><div class="field" style="max-width:100px"><label>性别<span class="req">*</span></label><select name="gender" required><option value="">-</option><option value="男">男</option><option value="女">女</option></select></div></div>
 <div class="field"><label>出生年月<span class="req">*</span></label><input type="text" name="birthday" placeholder="如 2008年6月" required><div class="hint">格式：年份+月份，如 2008年6月</div></div>
 <div class="field-row"><div class="field"><label>文化成绩<span class="req">*</span></label><input type="text" name="culture_score" placeholder="如 350-400" required><div class="hint">填入大致分数区间即可</div></div><div class="field"><label>联考成绩<span class="opt">复读生填写</span></label><input type="text" name="repeat_score" placeholder="复读生填写"></div></div>
-<div class="field"><label>选报班级<span class="req">*</span></label><select name="class_type" id="classTypeSelect" required onchange="toggleOriginStudio()"><option value="">请选择班型</option><option value="美院造型班">美院造型班</option><option value="美院设计班(含综合设计课)">美院设计班(含综合设计课)</option><option value="美院造型设计VIP定制班">美院造型设计VIP定制班</option><option value="中央美院设计班">中央美院设计班</option><option value="清华美院专顶班">清华美院专顶班</option><option value="影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)">影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)</option><option value="动漫专项设计班（针对北影中传、北电动漫画类校考）">动漫专项设计班（针对北影中传、北电动漫画类校考）</option></select></div>
+<div class="field"><label>选报班级<span class="req">*</span></label><select name="class_type" id="classTypeSelect" required onchange="toggleOriginStudio()"><option value="">请选择班型</option><option value="美院造型班">美院造型班</option><option value="美院设计班(含综合设计课)">美院设计班(含综合设计课)</option><option value="美院造型设计VIP定制班">美院造型设计VIP定制班</option><option value="中央美院设计班">中央美院设计班</option><option value="清华美院专项班">清华美院专项班</option><option value="影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)">影视专项设计班(针对北电、上戏、中戏、中传、北舞戏美专业、中国美院电影学院)</option><option value="动漫专项设计班（针对北影中传、北电动漫画类校考）">动漫专项设计班（针对北影中传、北电动漫画类校考）</option></select></div>
 <div class="field"><label>联考是否是本画室学生<span class="req">*</span></label><select name="is_own_student" required><option value="">请选择</option><option value="是">是</option><option value="否">否</option></select></div>
 <div class="field" id="originStudioField" style="display:none"><label>原画室<span class="req">*</span></label><input type="text" name="origin_studio" id="originStudioInput" placeholder="你原画室是哪个画室的？"><div class="hint">选报京杭班需填写原画室名称</div></div>
 </div>
