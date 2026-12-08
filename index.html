@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v34';
+const VERSION='2026-12-01-v35';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -512,6 +512,57 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 /* 行高被班型胶囊撑开：把标签压回行内高度，行高回到 47 左右 */
 #adminApp table.admin-table tbody td .tag{line-height:1.35;padding:1px 8px;vertical-align:middle}
 #adminApp table.admin-table tbody td{line-height:22px}
+/* ══════════ 后台视觉 v4：深色侧边栏 + 浅色内容区 ══════════
+   依据 NoelX / Linear / Premium SaaS Admin 的通行做法：导航用深色立柱，
+   内容区保持浅色留白，两者形成明确的空间分区；金色只保留在"当前位置"
+   与"主操作"两处。全部限定 #adminApp，不动结构与逻辑。
+*/
+/* 画布与卡片 */
+#adminApp{background:#F9F8F6}
+#adminApp .card,#adminApp .kpi-card,#adminApp .card-head{background:#FFFFFF}
+#adminApp .card,#adminApp .kpi-card{border:1px solid #EBE7E0;border-radius:12px}
+
+/* —— 侧边栏：深色立柱 —— */
+#adminApp .sidebar{background:#1C1A17;border-right:none}
+@media(min-width:769px){ #adminApp .sidebar{width:224px} }
+#adminApp .sidebar .brand{
+  color:#D9B979;border-bottom:1px solid rgba(255,255,255,.07);
+}
+#adminApp .sidebar .nav-item{color:#9A948B;border-left-color:transparent}
+#adminApp .sidebar .nav-item:hover{background:rgba(255,255,255,.055);color:#F0EDE7}
+#adminApp .sidebar .nav-item.active{
+  background:rgba(201,169,97,.13);color:#D9B979;font-weight:600;border-left-color:#C9A961;
+}
+#adminApp .sidebar .nav-item svg{opacity:.55}
+#adminApp .sidebar .nav-item:hover svg,#adminApp .sidebar .nav-item.active svg{opacity:1}
+#adminApp #subNav .sub-item{color:#7E7972}
+#adminApp #subNav .sub-item:hover{color:#D8D3CA;background:rgba(255,255,255,.04)}
+#adminApp #subNav .sub-item.active{color:#D9B979;background:rgba(201,169,97,.10)}
+#adminApp #subNav .sub-item::before{background:rgba(255,255,255,.18)}
+#adminApp #subNav .sub-item.active::before{background:#C9A961}
+#adminApp .sidebar #channelInfo{color:#6A655E}
+
+/* —— 表格：表头浅灰、行悬停 —— */
+#adminApp table.admin-table thead th{background:#F5F4F2;color:#8C867D;border-bottom:1px solid #E6E1D8}
+#adminApp table.admin-table tbody tr:hover td{background:#FBF9F5}
+
+/* —— 统计区：与卡片同底色，靠分割线分区 —— */
+#adminApp .kpi{border-right:1px solid #F0ECE4}
+#adminApp .class-strip{background:transparent}
+
+/* —— 手机端：横条也走深色，保证与应用感一致 —— */
+@media(max-width:768px){
+  #adminApp .sidebar{background:#1C1A17;border-bottom:1px solid rgba(0,0,0,.18)}
+  #adminApp .sidebar .nav-item{color:#9A948B}
+  #adminApp .sidebar .nav-item.active{color:#D9B979;background:rgba(201,169,97,.14);border-left-color:transparent;border-bottom-color:#C9A961}
+  #adminApp #subNav .sub-item{color:#7E7972}
+  #adminApp #subNav .sub-item.active{color:#D9B979;background:transparent;border-bottom-color:#C9A961}
+}
+
+/* 深色侧边栏细节：品牌名字距收紧、版本号提亮到可读 */
+#adminApp .sidebar .brand{letter-spacing:1px;font-size:15px;padding:20px 20px 18px}
+#adminApp .sidebar #channelInfo{color:#8A837A}
+#adminApp .sidebar .side-foot,#adminApp .sidebar > div:last-child{color:#8A837A}
 </style>
 </head>
 <body>
