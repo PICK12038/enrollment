@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v33';
+const VERSION='2026-12-01-v34';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -458,6 +458,60 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 #adminApp .table-wrap::-webkit-scrollbar-track{background:transparent}
 #adminApp .table-wrap::-webkit-scrollbar-thumb{background:#DCD6C9;border-radius:5px;border:2px solid #fff}
 #adminApp .table-wrap::-webkit-scrollbar-thumb:hover{background:#C9C0AE}
+/* ══════════ 后台视觉 v3：按 8pt 栅格与字重层级系统化 ══════════
+   依据 Ant Design 亲密性原则（y = 8 + 8n）与字重规范（正文 400 / 标题 600，
+   不用 500）、四档字号（12 辅助 / 14 正文 / 16 标题 / 26 指标）。
+   全部限定 #adminApp，不动结构与逻辑。
+*/
+#adminApp{
+  --sp-1:4px;  --sp-2:8px;  --sp-3:12px;  --sp-4:16px;  --sp-6:24px;
+  --t-1:#1C1A17; --t-2:#5C564E; --t-3:#9A938A;
+  --line-1:#EFEBE3; --line-2:#E2DCD0;
+}
+/* —— 统计区：标签与数字间距按 8pt —— */
+#adminApp .kpi{padding:var(--sp-4) var(--sp-4)}
+#adminApp .kpi-label{font-size:12px;line-height:20px;color:var(--t-3);letter-spacing:.3px;font-weight:400;margin-bottom:var(--sp-1)}
+#adminApp .kpi-value{font-size:26px;line-height:36px;font-weight:600;letter-spacing:-.4px}
+
+/* —— 表格：行高回到 8pt 倍数（12+20+12+1 = 45）—— */
+#adminApp table.admin-table thead th{
+  padding:var(--sp-3) var(--sp-3);font-size:12px;line-height:18px;font-weight:600;
+  color:var(--t-3);letter-spacing:.2px;background:#FCFBF8;border-bottom:1px solid var(--line-2);
+}
+#adminApp table.admin-table tbody td{padding:var(--sp-2) var(--sp-3);font-size:13.5px;line-height:20px;color:var(--t-1)}
+#adminApp table.admin-table tbody tr:hover td{background:#FBF8F2}
+/* 数值列：表头与数据同向右对齐，避免视觉错位 */
+#adminApp table.admin-table thead th.num,#adminApp table.admin-table thead th[style*="right"]{text-align:right}
+#adminApp table.admin-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* —— 工具栏：间距与控件高度统一到 8pt —— */
+#adminApp .toolbar{gap:var(--sp-2);padding:var(--sp-3) var(--sp-4)}
+#adminApp .toolbar input,#adminApp .toolbar select,#adminApp .toolbar button{border-radius:8px;font-size:13px}
+#adminApp .toolbar button{font-weight:400}
+#adminApp .toolbar button.primary{font-weight:600}
+
+/* —— 侧边栏：项内边距与图标间隙 —— */
+#adminApp .sidebar .nav-item{padding:var(--sp-2) var(--sp-3);gap:var(--sp-2);border-radius:8px;font-size:13px}
+#adminApp .sidebar .nav-item.active{font-weight:600}
+#adminApp #subNav .sub-item{padding:var(--sp-2) var(--sp-3) var(--sp-2) 34px;font-size:12.5px}
+#adminApp #subNav .sub-item.active{font-weight:600}
+
+/* —— 班型统计条：与表格节奏一致 —— */
+#adminApp .class-strip{padding:var(--sp-2) var(--sp-4)}
+#adminApp .cchip{padding:3px 10px;border-radius:6px;font-size:12px}
+
+/* —— 卡片标题 —— */
+#adminApp .card-head{padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line-1)}
+#adminApp .card-title{font-size:14px;font-weight:600}
+#adminApp .card-meta{font-size:12px;color:var(--t-3)}
+
+/* —— 分页 —— */
+#adminApp .pager{padding:var(--sp-3) var(--sp-4);gap:var(--sp-1);font-size:12.5px;color:var(--t-3)}
+#adminApp .pager button{min-width:28px;height:28px;border-radius:6px;font-size:12.5px}
+
+/* 行高被班型胶囊撑开：把标签压回行内高度，行高回到 47 左右 */
+#adminApp table.admin-table tbody td .tag{line-height:1.35;padding:1px 8px;vertical-align:middle}
+#adminApp table.admin-table tbody td{line-height:22px}
 </style>
 </head>
 <body>
