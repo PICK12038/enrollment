@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v38';
+const VERSION='2026-12-01-v39';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -1453,7 +1453,7 @@ async function loadRecords(){
     allRecords=await r.json();
     if(!Array.isArray(allRecords)) allRecords=[];
     // 无筛选条件时把全量结果按登记类型缓存，切回该类型可立即出内容
-    if(!q&&!cf&&!df&&!dt){ MODE_DATA_CACHE[MODE]={data:allRecords.slice(),ts:Date.now()}; }
+    if(!q&&!cf&&!df&&!dt&&MODE&&DATA_SOURCE[MODE]){ MODE_DATA_CACHE[MODE]={data:allRecords.slice(),ts:Date.now()}; }
     renderTable();
     updateSelect();
   }catch(e){console.error(e)}
