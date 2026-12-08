@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v37';
+const VERSION='2026-12-01-v38';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -606,6 +606,14 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
   #adminApp #subNav .sub-item{color:#8F8880}
   #adminApp #subNav .sub-item.active{color:#FFFFFF;background:transparent;border-bottom-color:#C9A961}
 }
+
+/* 切换时的骨架行 */
+#adminApp .sk-bar{display:block;height:10px;width:78%;border-radius:4px;
+  background:linear-gradient(90deg,#F1EDE5 25%,#F8F6F1 50%,#F1EDE5 75%);
+  background-size:200% 100%;animation:skf 1.3s ease-in-out infinite}
+@keyframes skf{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* 表格渲染跳过视口外区域的计算，滚动更省 */
+#adminApp table.admin-table tbody tr{content-visibility:auto;contain-intrinsic-size:45px}
 </style>
 </head>
 <body>
@@ -1444,6 +1452,8 @@ async function loadRecords(){
     const r=await fetch(url,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
     allRecords=await r.json();
     if(!Array.isArray(allRecords)) allRecords=[];
+    // 无筛选条件时把全量结果按登记类型缓存，切回该类型可立即出内容
+    if(!q&&!cf&&!df&&!dt){ MODE_DATA_CACHE[MODE]={data:allRecords.slice(),ts:Date.now()}; }
     renderTable();
     updateSelect();
   }catch(e){console.error(e)}
@@ -1986,6 +1996,9 @@ function syncTypeUI(){
   try{renderClassFilter()}catch(e){}   // 班型筛选下拉跟着类型换
 }
 
+/* 按登记类型缓存全量数据：切换过的类型再次进入时零等待 */
+var MODE_DATA_CACHE={};
+
 function switchType(t){
   if(!DATA_SOURCE[t]||t===(MODE||'liankao'))return;
   const label=DATA_SOURCE[t].label;
@@ -2001,10 +2014,43 @@ function switchType(t){
   syncTypeUI();
   loadColPref();
   switchPanel('data');
+
+  // ① 该类型已有新鲜缓存 → 立刻渲染，用户几乎零等待
+  const cached=MODE_DATA_CACHE[t];
+  const fresh=cached&&(Date.now()-cached.ts<3*60*1000);
+  if(fresh){
+    allRecords=cached.data.slice();
+    try{renderTable()}catch(e){console.warn('[切换] 缓存渲染失败',e)}
+    toast('已切换到'+label+'数据');
+    // ② 后台静默刷新，新数据到了再替换，不打断当前查看
+    loadRecords().then(function(){
+      try{renderTable()}catch(e){}
+    }).catch(function(){});
+    return;
+  }
+
+  // ③ 无缓存 → 先铺骨架屏，避免白屏等待
+  showTableSkeleton();
   loadRecords().then(function(){
     try{renderTable()}catch(e){console.warn('[切换] 重绘失败',e)}
     toast('已切换到'+label+'数据');
+  }).catch(function(){
+    try{renderTable()}catch(e){}
   });
+}
+
+/* 表格骨架屏：数据未到位时占住行位，避免整表空白 */
+function showTableSkeleton(){
+  const tb=document.getElementById('tableBody');
+  if(!tb)return;
+  const cols=(typeof TABLE_COLS!=='undefined'?TABLE_COLS.length:20)+2;
+  let html='';
+  for(let i=0;i<8;i++){
+    html+='<tr>';
+    for(let c=0;c<cols;c++) html+='<td><span class="sk-bar"></span></td>';
+    html+='</tr>';
+  }
+  tb.innerHTML=html;
 }
 
 function switchPanel(name){
@@ -2235,6 +2281,24 @@ function clearHistory(){
   if(!confirm('确定清除所有操作历史？'))return;
   localStorage.removeItem(HIST_KEY);loadHistory();toast('操作历史已清除');
 }
+
+/* 页面就绪后空闲预取另一登记类型：这样首次切换也走缓存，不必等网络 */
+setTimeout(function(){
+  try{
+    Object.keys(DATA_SOURCE).forEach(function(t){
+      if(t===MODE||MODE_DATA_CACHE[t])return;
+      const src=DATA_SOURCE[t];
+      if(!src||!src.table)return;
+      fetch(SB_URL+'/rest/v1/'+src.table+'?select=*&order=created_at.desc&limit=1000',
+            {headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}})
+        .then(function(r){return r.json()})
+        .then(function(d){
+          if(Array.isArray(d)&&d.length) MODE_DATA_CACHE[t]={data:d,ts:Date.now()};
+        })
+        .catch(function(){});
+    });
+  }catch(e){}
+},2500);
 </script>
 </body>
 </html>
