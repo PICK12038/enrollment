@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v35';
+const VERSION='2026-12-01-v36';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -523,19 +523,19 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 #adminApp .card,#adminApp .kpi-card{border:1px solid #EBE7E0;border-radius:12px}
 
 /* —— 侧边栏：深色立柱 —— */
-#adminApp .sidebar{background:#1C1A17;border-right:none}
+#adminApp .sidebar{background:#2A2723;border-right:none}
 @media(min-width:769px){ #adminApp .sidebar{width:224px} }
 #adminApp .sidebar .brand{
   color:#D9B979;border-bottom:1px solid rgba(255,255,255,.07);
 }
-#adminApp .sidebar .nav-item{color:#9A948B;border-left-color:transparent}
+#adminApp .sidebar .nav-item{color:#AEA79C;border-left-color:transparent}
 #adminApp .sidebar .nav-item:hover{background:rgba(255,255,255,.055);color:#F0EDE7}
 #adminApp .sidebar .nav-item.active{
   background:rgba(201,169,97,.13);color:#D9B979;font-weight:600;border-left-color:#C9A961;
 }
 #adminApp .sidebar .nav-item svg{opacity:.55}
 #adminApp .sidebar .nav-item:hover svg,#adminApp .sidebar .nav-item.active svg{opacity:1}
-#adminApp #subNav .sub-item{color:#7E7972}
+#adminApp #subNav .sub-item{color:#908A80}
 #adminApp #subNav .sub-item:hover{color:#D8D3CA;background:rgba(255,255,255,.04)}
 #adminApp #subNav .sub-item.active{color:#D9B979;background:rgba(201,169,97,.10)}
 #adminApp #subNav .sub-item::before{background:rgba(255,255,255,.18)}
@@ -552,17 +552,32 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 
 /* —— 手机端：横条也走深色，保证与应用感一致 —— */
 @media(max-width:768px){
-  #adminApp .sidebar{background:#1C1A17;border-bottom:1px solid rgba(0,0,0,.18)}
-  #adminApp .sidebar .nav-item{color:#9A948B}
+  #adminApp .sidebar{background:#2A2723;border-bottom:1px solid rgba(0,0,0,.18)}
+  #adminApp .sidebar .nav-item{color:#AEA79C}
   #adminApp .sidebar .nav-item.active{color:#D9B979;background:rgba(201,169,97,.14);border-left-color:transparent;border-bottom-color:#C9A961}
-  #adminApp #subNav .sub-item{color:#7E7972}
+  #adminApp #subNav .sub-item{color:#908A80}
   #adminApp #subNav .sub-item.active{color:#D9B979;background:transparent;border-bottom-color:#C9A961}
 }
 
 /* 深色侧边栏细节：品牌名字距收紧、版本号提亮到可读 */
 #adminApp .sidebar .brand{letter-spacing:1px;font-size:15px;padding:20px 20px 18px}
-#adminApp .sidebar #channelInfo{color:#8A837A}
+#adminApp .sidebar #channelInfo{color:#9A938A}
 #adminApp .sidebar .side-foot,#adminApp .sidebar > div:last-child{color:#8A837A}
+
+/* 班级分布：占比条（两列网格，避免竖排过长） */
+#adminApp .class-strip{display:grid;grid-template-columns:1fr 1fr;gap:7px 26px;
+  padding:14px 18px;background:#fff;border:1px solid #EBE7E0;border-radius:12px;margin-bottom:14px}
+#adminApp .cbar{display:grid;grid-template-columns:86px 1fr 38px;align-items:center;gap:10px;
+  font-size:12.5px;line-height:18px}
+#adminApp .cbar-n{color:#615B54;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminApp .cbar-t{display:block;height:6px;background:#F2EEE6;border-radius:3px;overflow:hidden}
+#adminApp .cbar-f{display:block;height:100%;border-radius:3px;
+  background:linear-gradient(90deg,#DCC08A,#C9A961);transition:width .35s ease}
+#adminApp .cbar-v{text-align:right;font-weight:600;color:#1C1A17;font-variant-numeric:tabular-nums}
+@media(max-width:768px){
+  #adminApp .class-strip{grid-template-columns:1fr;gap:6px;padding:12px 14px}
+  #adminApp .cbar{grid-template-columns:80px 1fr 34px}
+}
 </style>
 </head>
 <body>
@@ -1511,8 +1526,16 @@ function renderClassStats(){
   const cfg=MODES[MODE]||MODES.liankao;
   const counts={};
   allRecords.forEach(function(r){const k=r.class_type||'';if(k)counts[k]=(counts[k]||0)+1;});
+  // 改为占比条：一眼看出各班的量级差距，比纯数字更直观
+  const vals=cfg.classes.map(function(c){return counts[c]||0;});
+  const max=Math.max.apply(null,vals.concat([1]));
   el.innerHTML=cfg.classes.map(function(c){
-    return '<span class="cchip" title="'+esc(c)+'"><span class="cchip-n">'+esc(shortClass(c))+'</span><span class="cchip-v">'+(counts[c]||0)+'</span></span>';
+    const n=counts[c]||0;
+    const pct=max>0?Math.round(n/max*100):0;
+    return '<div class="cbar" title="'+esc(c)+'：'+n+' 人">'
+      +'<span class="cbar-n">'+esc(shortClass(c))+'</span>'
+      +'<span class="cbar-t"><i class="cbar-f" style="width:'+pct+'%"></i></span>'
+      +'<span class="cbar-v">'+n+'</span></div>';
   }).join('');
 }
 
