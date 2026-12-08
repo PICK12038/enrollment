@@ -11,7 +11,7 @@
 <!-- ⚠️ XLSX 库（约 900KB，境外 CDN）已改为「点导出时才按需加载」，不再阻塞学生端首屏 -->
 <script>
 // ═══════════ 版本控制：防微信缓存 ═══════════
-const VERSION='2026-12-01-v39';
+const VERSION='2026-12-01-v40';
 const savedVer=localStorage.getItem('enrollment_version');
 localStorage.setItem('enrollment_version',VERSION);
 if(savedVer&&savedVer!==VERSION){
@@ -614,6 +614,25 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 @keyframes skf{0%{background-position:200% 0}100%{background-position:-200% 0}}
 /* 表格渲染跳过视口外区域的计算，滚动更省 */
 #adminApp table.admin-table tbody tr{content-visibility:auto;contain-intrinsic-size:45px}
+
+/* 列面板工具条 */
+#adminApp .col-tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid #F2EDE3;background:#FCFBF8}
+#adminApp .col-tools input{flex:1 1 100%;height:28px;font-size:12px;padding:0 8px;border:1px solid #E7DFD0;
+  border-radius:6px;outline:none;font-family:inherit;background:#fff}
+#adminApp .col-tools input:focus{border-color:#C9A961;box-shadow:0 0 0 3px rgba(201,169,97,.12)}
+#adminApp .col-tools button{height:28px;padding:0 10px;font-size:12px;font-family:inherit;cursor:pointer;
+  border:1px solid #E7DFD0;background:#fff;border-radius:6px;color:#615B54}
+#adminApp .col-tools button:hover{border-color:#C9A961;color:#A67C3D}
+
+/* 列面板：加宽以容纳搜索框与双列列表 */
+#adminApp .col-panel{width:252px;max-height:calc(100vh - 140px);overflow:auto;border-radius:12px;
+  box-shadow:0 12px 36px rgba(28,26,23,.16);padding:14px}
+#adminApp .col-panel-head{margin-bottom:8px}
+#adminApp #colListWrap{display:block}
+#adminApp #colListWrap label{font-size:12.5px;padding:5px 6px;border-radius:5px;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;cursor:pointer}
+#adminApp #colListWrap label:hover{background:#FBF8F2}
+@media(max-width:768px){#adminApp .col-panel{width:auto;left:12px;right:12px;top:80px}}
 </style>
 </head>
 <body>
@@ -743,7 +762,7 @@ table.admin-table tbody td.rowno{text-align:center;font-variant-numeric:tabular-
 <button onclick="clearFilters()" title="清空全部筛选" style="padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> 清空</button>
 <button type="button" onclick="toggleColPanel()" title="显示/隐藏列" style="padding:4px 12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg> 列<span id="colCount" style="color:#A67C3D;font-weight:700;margin-left:4px"></span></button>
 <span class="spacer"></span>
-<span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--blue)">已选0条</span><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
+<span id="selectBar" style="display:none;margin-left:12px;gap:8px;align-items:center"><span class="count" id="selectCount" style="font-weight:600;color:var(--brand)">已选0条</span><button id="selAllBtn" onclick="selectAllFiltered()" style="display:none;font-size:11px;padding:4px 10px">选择全部</button><button class="primary" onclick="batchExport()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出选中</button><button class="danger" onclick="batchDelete()" style="font-size:11px;padding:4px 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 删除选中</button><button onclick="clearSelect()" style="font-size:11px;padding:4px 10px">取消选中</button></span>
 <span class="ops">
 <button onclick="loadRecords()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg> 刷新</button>
 <button class="primary" onclick="exportExcel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出Excel</button>
@@ -1520,11 +1539,32 @@ function renderColPanel(){
   const body=document.getElementById('colPanelBody');
   if(!body)return;
   const all=TABLE_COLS.map(function(c,i){return {key:c,cn:TABLE_CN[i]||c}});
-  body.innerHTML=all.map(function(x){
+  var tools='<div class="col-tools">'
+    +'<input type="text" id="colSearchInput" placeholder="搜索列名" oninput="filterColPanel(this.value)">'
+    +'<button type="button" onclick="setAllCols(true)">全选</button>'
+    +'<button type="button" onclick="setAllCols(false)" title="只保留姓名与班级">精简</button>'
+    +'</div>';
+  body.innerHTML=tools+'<div id="colListWrap">'+all.map(function(x){
     const on=(!visibleCols||visibleCols.size===0||visibleCols.has(x.key))?' checked':'';
-    return '<label><input type="checkbox" data-col="'+x.key+'"'+on+' onchange="onColToggle(this)">'+x.cn+'</label>';
-  }).join('');
+    return '<label data-name="'+x.cn+'"><input type="checkbox" data-col="'+x.key+'"'+on+' onchange="onColToggle(this)">'+x.cn+'</label>';
+  }).join('')+'</div>';
   updateColCount();
+}
+/* 列名搜索：29 列逐个找太费劲 */
+function filterColPanel(kw){
+  const w=String(kw||'').trim().toLowerCase();
+  document.querySelectorAll('#colListWrap label').forEach(function(l){
+    l.style.display=(!w||(l.getAttribute('data-name')||'').toLowerCase().indexOf(w)>=0)?'':'none';
+  });
+}
+/* 全选 / 精简（只留姓名、班级等关键列） */
+function setAllCols(on){
+  if(on){ visibleCols=new Set(TABLE_COLS); }
+  else {
+    const keep=['name','class_type','high_school','city','phone','culture_score'];
+    visibleCols=new Set(keep.filter(function(k){return TABLE_COLS.indexOf(k)>=0;}));
+  }
+  saveColPref();renderColPanel();renderTable();
 }
 function onColToggle(cb){
   if(!visibleCols||visibleCols.size===0){
@@ -1532,7 +1572,11 @@ function onColToggle(cb){
   }
   if(cb.checked)visibleCols.add(cb.getAttribute('data-col'));
   else visibleCols.delete(cb.getAttribute('data-col'));
-  if(visibleCols.size===0)visibleCols=new Set(TABLE_COLS);  // 不允许全隐藏
+  if(visibleCols.size===0){          // 不允许全隐藏：拒绝这次取消并说明原因
+    visibleCols=new Set(TABLE_COLS);
+    cb.checked=true;
+    toast('至少要保留一列');
+  }
   saveColPref();updateColCount();renderTable();
 }
 function resetCols(){
@@ -1624,7 +1668,7 @@ function renderTable(){
         const rowIndex=sortedList.indexOf(r)+1;
     const checked=(typeof selected!=='undefined'&&selected.has(r.id));
     const selClass=checked?' row-selected':'';
-    return '<tr class="'+selClass+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" value="'+r.id+'" onchange="updateSelect()"'+(checked?' checked':'')+'></td><td class="rowno">'+rowIndex+'</td>'+TABLE_COLS.map((c,i)=>{
+    return '<tr class="'+selClass+'" style="cursor:pointer" onclick="showDetail('+r.id+')"><td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" value="'+r.id+'" onchange="onRowCheck(this)"'+(checked?' checked':'')+'></td><td class="rowno">'+rowIndex+'</td>'+TABLE_COLS.map((c,i)=>{
       if(!visSet.has(c))return '';
       const cnMap={name:'姓名',gender:'性别',birthday:'出生年月',class_type:'班型',high_school:'高中',city:'城市',phone:'学生电话',id_card:'身份证号',dorm_type:'宿舍房型',dorm_room:'房间号',father_phone:'父亲电话',mother_phone:'母亲电话',culture_score:'文化成绩',repeat_score:'复读分',origin_studio:'原画室'};
       const e=errCols[cnMap[c]];
@@ -1775,19 +1819,74 @@ function goPage(p){sessionStorage.setItem('adminPage',p);renderTable()}
 
 // ═══════════ 多选功能 ═══════════
 function updateSelect(){
-  const cbs=document.querySelectorAll('.rowCheck');selected=new Set();
+  // selected 是唯一真相：这里只把状态同步到 UI，绝不重建集合
+  // （此前每次调用都 selected=new Set() 并只收当前页，导致跨页选择被清空）
+  const cbs=document.querySelectorAll('.rowCheck');
   cbs.forEach(cb=>{
-    if(cb.checked)selected.add(Number(cb.value));
-    const row=cb.closest('tr');if(row)row.classList.toggle('row-selected',cb.checked);
+    const on=selected.has(Number(cb.value));
+    if(cb.checked!==on) cb.checked=on;
+    const row=cb.closest('tr');if(row)row.classList.toggle('row-selected',on);
   });
   const n=selected.size;
   const bar=document.getElementById('selectBar');const cnt=document.getElementById('selectCount');
-  cnt.textContent='已选'+n+'条';bar.style.display=n>0?'inline-flex':'none';
-  const sa=document.getElementById('selectAll');if(sa)sa.checked=cbs.length>0&&n===cbs.length;
+  const allBtn=document.getElementById('selAllBtn');
+
+  // 当前页被勾选的数量，用于区分「只选了本页」还是「跨页累计」
+  const pageChecks=document.querySelectorAll('.rowCheck');
+  const pageSel=Array.prototype.filter.call(pageChecks,c=>c.checked).length;
+  const total=allRecords.length;
+
+  if(!n){ bar.style.display='none'; }
+  else if(n>=total&&total>0){
+    // 全部筛选结果已选
+    cnt.textContent='已选择全部 '+total+' 条';
+    bar.style.display='inline-flex';
+    if(allBtn) allBtn.style.display='none';
+  }else if(pageSel===pageChecks.length&&pageChecks.length>0&&n===pageChecks.length){
+    // 只选了本页，提示还能扩到全部
+    cnt.textContent='已选择本页 '+n+' 条';
+    bar.style.display='inline-flex';
+    if(allBtn){ allBtn.style.display=''; allBtn.textContent='选择全部 '+total+' 条'; }
+  }else if(n>pageSel){
+    // 跨页累计
+    cnt.textContent='已选择 '+n+' 条（含其他页）';
+    bar.style.display='inline-flex';
+    if(allBtn){ allBtn.style.display=''; allBtn.textContent='选择全部 '+total+' 条'; }
+  }else{
+    cnt.textContent='已选择 '+n+' 条';
+    bar.style.display='inline-flex';
+    if(allBtn) allBtn.style.display='none';
+  }
+
+  // 表头复选框：部分选中时显示横线（而不是空框）
+  const sa=document.getElementById('selectAll');
+  if(sa){
+    sa.checked=pageChecks.length>0&&pageSel===pageChecks.length;
+    sa.indeterminate=pageSel>0&&pageSel<pageChecks.length;
+  }
+}
+
+/* 一次性选中当前筛选结果的全部记录 */
+function selectAllFiltered(){
+  selected.clear();
+  allRecords.forEach(function(r){ if(r&&r.id!=null) selected.add(r.id); });
+  document.querySelectorAll('.rowCheck').forEach(function(cb){ cb.checked=true; cb.closest('tr').classList.add('row-selected'); });
+  updateSelect();
+  toast('已选中全部 '+allRecords.length+' 条');
 }
 function toggleSelectAll(){
   const all=document.getElementById('selectAll').checked;
-  document.querySelectorAll('.rowCheck').forEach(cb=>{cb.checked=all});updateSelect();
+  document.querySelectorAll('.rowCheck').forEach(cb=>{
+    cb.checked=all;
+    const id=Number(cb.value);
+    if(all) selected.add(id); else selected.delete(id);
+  });
+  updateSelect();
+}
+function onRowCheck(cb){
+  const id=Number(cb.value);
+  if(cb.checked) selected.add(id); else selected.delete(id);
+  updateSelect();
 }
 function clearSelect(){document.querySelectorAll('.rowCheck').forEach(cb=>{cb.checked=false});selected.clear();updateSelect()}
 function getSelected(){return allRecords.filter(r=>selected.has(r.id))}
