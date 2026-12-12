@@ -30,11 +30,11 @@ jobs:
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
             -H "Prefer: count=exact" -H "Range: 0-0" \
             "$URL/rest/v1/enroll_record?select=id&limit=1")
-          total=$(grep -o '"content-range": "[^"]*"' /dev/null 2>/dev/null || true)
           echo "HTTP $code"
           cat /tmp/body.json
           echo ""
-          if [ "$code" != "200" ]; then echo "查询未成功，退出"; exit 1; fi
+          # 带 Range 头时 Supabase 返回 206（Partial Content），200 与 206 都算成功
+          case "$code" in 200|206) ;; *) echo "查询未成功（HTTP $code），退出"; exit 1;; esac
           # 顺带探一下校考表
           code2=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
