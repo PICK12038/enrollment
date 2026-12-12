@@ -1,0 +1,52 @@
+# ═══════════════════════════════════════════════════════════
+#  Supabase 免费版保活 · 云端版（电脑关机也照跑）
+#  原理：免费项目连续 7 天无数据库活动会被暂停。这里每天发起一次
+#        真实表查询（带 apikey），重置"最后活动时间"。
+#  另附心跳提交：GitHub 会在仓库连续 60 天无提交后自动停用定时工作流，
+#        寒假 4 个月无提交会踩到这个坑，所以每天写入一个时间戳。
+# ═══════════════════════════════════════════════════════════
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    - cron: '0 1 * * *'      # UTC 01:00 = 北京时间 09:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 真实数据库查询（重置活动时间）
+        run: |
+          URL="https://qcvefxutsncfbhfnrczh.supabase.co"
+          KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjdmVmeHV0c25jZmJoZm5yY3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MTc4MTcsImV4cCI6MjA5NTk5MzgxN30.pjdqBGfpxR4IVSjSRf8dnMicndErvrEMK-pRY7gUQkU"
+          code=$(curl -s -o /tmp/body.json -w "%{http_code}" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Prefer: count=exact" -H "Range: 0-0" \
+            "$URL/rest/v1/enroll_record?select=id&limit=1")
+          total=$(grep -o '"content-range": "[^"]*"' /dev/null 2>/dev/null || true)
+          echo "HTTP $code"
+          cat /tmp/body.json
+          echo ""
+          if [ "$code" != "200" ]; then echo "查询未成功，退出"; exit 1; fi
+          # 顺带探一下校考表
+          code2=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            "$URL/rest/v1/enroll_xiaokao?select=id&limit=1")
+          echo "enroll_xiaokao HTTP $code2"
+
+      - name: 心跳提交（防止 60 天无提交导致定时器停用）
+        run: |
+          mkdir -p .github
+          printf '%s\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" > .github/keepalive-stamp.txt
+          git config user.name "keepalive-bot"
+          git config user.email "keepalive@local"
+          git add .github/keepalive-stamp.txt
+          git commit -m "chore: keepalive $(date -u +%F)" || echo "无变更"
+          git push || echo "推送失败（可能无权限）"
