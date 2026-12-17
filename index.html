@@ -10,7 +10,7 @@
 <title>学员报名登记表 · 姜浩张超画室</title>
 
 <script>
-const VERSION='2026-12-17-v48';
+const VERSION='2026-12-17-v49';
 const adminRoute=location.hash==='#admin';
 function byId(id){return document.getElementById(id)}
 try{
@@ -178,8 +178,8 @@ try{
 .student-body:not(.chooser-mode) .container{margin-top:0}
 }
 .student-body:not(.chooser-mode) .welcome-brand{padding:0}
-.classPhoto img{object-position:50% 27%}
-.mc-card:nth-child(2) img{object-position:50% 12%}
+.classPhoto img{object-position:50% 55%}
+.mc-card:nth-child(2) img{object-position:50% 45%}
 
 .student-body:not(.chooser-mode) .masthead{width:min(1040px,92%);height:80px}
 .navHeader{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:19px 20px;background:#fcfaf5;font-size:16px}
@@ -236,7 +236,7 @@ try{
  .intro{display:block;margin-bottom:21px}#modeChooser h1{font-size:40px;margin:5px 0 6px}.lead{font-size:14px;padding:0}
  .chevs{margin-left:12px;transform:translateY(-2px)}
  .mc-cards{grid-template-columns:1fr;gap:16px}
- .classPhoto{aspect-ratio:2.45}.classPhoto img{object-position:50% 36%}
+ .classPhoto{aspect-ratio:2.45}.classPhoto img{object-position:50% 48%}
  .mc-copy{padding:15px 16px;gap:14px}.mc-copy small{margin-top:4px;font-size:12px}.mc-copy b{font-size:20px}
  .serial{font-size:29px;padding-right:14px}.next{width:32px;height:32px}.next svg{width:19px}
  .advice{font-size:12px;margin-top:22px}.advice span{margin-right:8px;padding-left:8px}
@@ -379,11 +379,11 @@ try{
   <p class="lead">请选择与你所报班型对应的考试方向</p></div>
   <div class="mc-cards">
     <button class="mc-card" onclick="pickMode('liankao')">
-  <span class="classPhoto"><img src="class-01.jpg" alt="" loading="lazy"></span>
+  <span class="classPhoto"><img src="class-01.jpg?v=2" alt="" loading="lazy"></span>
   <span class="mc-copy"><span class="serial">01</span><span><b>联考登记</b><small>省级美术与设计类统考方向</small></span><span class="next"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></span>
 </button>
     <button class="mc-card" onclick="pickMode('xiaokao')">
-  <span class="classPhoto"><img src="class-02.jpg" alt="" loading="lazy"></span>
+  <span class="classPhoto"><img src="class-02.jpg?v=2" alt="" loading="lazy"></span>
   <span class="mc-copy"><span class="serial">02</span><span><b>校考登记</b><small>美院、设计、影视及动漫等专项方向</small></span><span class="next"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></span>
 </button>
   </div>
