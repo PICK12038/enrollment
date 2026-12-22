@@ -4,6 +4,12 @@
 #        真实表查询（带 apikey），重置"最后活动时间"。
 #  另附心跳提交：GitHub 会在仓库连续 60 天无提交后自动停用定时工作流，
 #        寒假 4 个月无提交会踩到这个坑，所以每天写入一个时间戳。
+#
+#  2026-12-22 新增：国内中转通道（CloudBase）只读巡检
+#        - 顺序：ping → 中转转发 select → 直连 select → 两路 count 对账
+#        - 结果追加到 .github/proxy-health-log.txt 并写入 Job Summary
+#        - 任何一项异常：日志照常提交，最后一步把本次 run 标红（失败告警）
+#        - 注意：Runner 在海外，能抓 423/404/5xx/休眠，但测不到国内弱网抖动
 # ═══════════════════════════════════════════════════════════
 name: Supabase Keep-Alive
 
@@ -41,12 +47,129 @@ jobs:
             "$URL/rest/v1/enroll_xiaokao?select=id&limit=1")
           echo "enroll_xiaokao HTTP $code2"
 
+      - name: 国内中转通道巡检（只读）
+        id: proxy
+        run: |
+          set -u
+          KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjdmVmeHV0c25jZmJoZm5yY3poIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MTc4MTcsImV4cCI6MjA5NTk5MzgxN30.pjdqBGfpxR4IVSjSRf8dnMicndErvrEMK-pRY7gUQkU"
+          P="https://enrollment-proxy-d5equcw5f88304a-1530853665.ap-shanghai.app.tcloudbase.com/api"
+          D="https://qcvefxutsncfbhfnrczh.supabase.co"
+          TS=$(date -u -d '+8 hours' '+%Y-%m-%d %H:%M:%S')
+
+          # probe <输出文件> <curl 额外参数...> <URL>  →  回显 "HTTP码 耗时秒"
+          probe() {
+            local out="$1"; shift
+            local r c t
+            r=$(curl -sS -m 20 --connect-timeout 8 -o "$out" -w '%{http_code} %{time_total}' "$@" 2>/dev/null || true)
+            c="${r%% *}"; t="${r##* }"
+            [ -n "$c" ] || c="000"
+            [ -n "$t" ] || t="-"
+            echo "$c $t"
+          }
+          disp() { if [ "$1" = "000" ] || [ -z "${1:-}" ]; then echo "-"; else echo "$1"; fi; }
+
+          # 1) 中转 /api/ping：正常 = 200 且含 "ok":true 与 "service":"enrollment-proxy"
+          read -r ping_code ping_t <<< "$(probe /tmp/ping.json "$P/ping")"
+          ping_ok=0
+          if [ "$ping_code" = "200" ] && grep -q '"ok":true' /tmp/ping.json && grep -q '"service":"enrollment-proxy"' /tmp/ping.json; then ping_ok=1; fi
+
+          # 2) 中转转发查询：正常 = 200 且返回 JSON 数组
+          read -r proxy_code proxy_t <<< "$(probe /tmp/proxy.json -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$P/rest/v1/enroll_record?select=id&limit=1")"
+          proxy_ok=0
+          if [ "$proxy_code" = "200" ] && grep -q '^\[{' /tmp/proxy.json; then proxy_ok=1; fi
+
+          # 3) Supabase 直连查询：正常 = 200 且返回 JSON 数组
+          read -r direct_code direct_t <<< "$(probe /tmp/direct.json -H "apikey: $KEY" -H "Authorization: Bearer $KEY" "$D/rest/v1/enroll_record?select=id&limit=1")"
+          direct_ok=0
+          if [ "$direct_code" = "200" ] && grep -q '^\[{' /tmp/direct.json; then direct_ok=1; fi
+
+          # 4) 记录总数：Prefer: count=exact + Range: 0-0 → 206，总数在 Content-Range 的 /N
+          p_count="-"; pc_ok=0
+          read -r pc_code pc_t <<< "$(probe /dev/null -D /tmp/pc.h -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Prefer: count=exact" -H "Range: 0-0" "$P/rest/v1/enroll_record?select=id")"
+          if [ "$pc_code" = "206" ] || [ "$pc_code" = "200" ]; then
+            p_count=$(grep -i '^content-range:' /tmp/pc.h 2>/dev/null | tail -n1 | tr -d '\r' | sed 's#.*/##' | tr -d ' ' || true)
+            case "$p_count" in ''|'*') p_count="-" ;; *) pc_ok=1 ;; esac
+          fi
+
+          d_count="-"; dc_ok=0
+          read -r dc_code dc_t <<< "$(probe /dev/null -D /tmp/dc.h -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Prefer: count=exact" -H "Range: 0-0" "$D/rest/v1/enroll_record?select=id")"
+          if [ "$dc_code" = "206" ] || [ "$dc_code" = "200" ]; then
+            d_count=$(grep -i '^content-range:' /tmp/dc.h 2>/dev/null | tail -n1 | tr -d '\r' | sed 's#.*/##' | tr -d ' ' || true)
+            case "$d_count" in ''|'*') d_count="-" ;; *) dc_ok=1 ;; esac
+          fi
+
+          # 5) 汇总结论与归因
+          ok=1; reason=""
+          if [ "$ping_ok" != "1" ]; then
+            ok=0
+            case "$ping_code" in
+              000) reason="ping超时或连接失败(云函数异常或网关不可达)" ;;
+              423) reason="HTTP访问服务未开通(HTTPSERVICE_NONACTIVATED)" ;;
+              404) reason="路由/api丢失或变更(INVALID_PATH)" ;;
+              200) reason="ping响应体异常(缺ok:true或service字段)" ;;
+              *)   reason="ping返回HTTP $ping_code(网关或云函数异常)" ;;
+            esac
+          elif [ "$proxy_ok" != "1" ] || [ "$pc_ok" != "1" ]; then
+            ok=0
+            bad="$proxy_code"
+            if [ "$proxy_ok" = "1" ]; then bad="$pc_code"; fi
+            case "$bad" in
+              433) reason="网关3秒硬超时(上游响应>3s，多为Supabase侧变慢)" ;;
+              000) reason="中转转发超时或连接失败(CloudBase网关或云函数异常)" ;;
+              *)   reason="中转转发异常(HTTP $bad)" ;;
+            esac
+          elif [ "$direct_ok" != "1" ] || [ "$dc_ok" != "1" ]; then
+            ok=0
+            bad="$direct_code"
+            if [ "$direct_ok" = "1" ]; then bad="$dc_code"; fi
+            case "$bad" in
+              000) reason="直连超时或连接失败(Supabase侧休眠或网络)" ;;
+              *)   reason="直连异常(HTTP $bad，Supabase侧问题)" ;;
+            esac
+          elif [ "$p_count" != "$d_count" ]; then
+            ok=0; reason="两路记录数不一致(中转=$p_count 直连=$d_count)"
+          fi
+
+          if [ "$ok" = "1" ]; then
+            LINE="[$TS] OK   ping=200 转发=200 直连=200 记录数=$d_count"
+          else
+            LINE="[$TS] FAIL ping=$(disp "$ping_code") 转发=$(disp "$proxy_code") 直连=$(disp "$direct_code") 原因=$reason"
+          fi
+          echo "$LINE"
+          touch .github/proxy-health-log.txt
+          echo "$LINE" >> .github/proxy-health-log.txt
+
+          {
+            echo "## enrollment 中转通道巡检（$TS 北京时间）"
+            echo ""
+            echo "- 结论：**$([ "$ok" = "1" ] && echo 全绿 || echo 异常)**"
+            echo "- ping：HTTP $ping_code，${ping_t}s，校验通过=$ping_ok"
+            echo "- 中转转发 select：HTTP $proxy_code，${proxy_t}s，校验通过=$proxy_ok"
+            echo "- 直连 select：HTTP $direct_code，${direct_t}s，校验通过=$direct_ok"
+            echo "- 中转 count：HTTP $pc_code，${pc_t}s → 记录数 $p_count"
+            echo "- 直连 count：HTTP $dc_code，${dc_t}s → 记录数 $d_count"
+            echo "- 异常原因：${reason:-无}"
+            echo "- 备注：Runner 在海外，本结果只代表平台侧可用性；国内弱网/433 需看本机巡检"
+            echo ""
+            echo '```'
+            echo "$LINE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+
       - name: 心跳提交（防止 60 天无提交导致定时器停用）
         run: |
           mkdir -p .github
           printf '%s\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" > .github/keepalive-stamp.txt
           git config user.name "keepalive-bot"
           git config user.email "keepalive@local"
-          git add .github/keepalive-stamp.txt
+          git add .github/keepalive-stamp.txt .github/proxy-health-log.txt
           git commit -m "chore: keepalive $(date -u +%F)" || echo "无变更"
           git push || echo "推送失败（可能无权限）"
+
+      - name: 巡检异常则标红并告警
+        if: steps.proxy.outputs.ok != '1'
+        run: |
+          echo "::error::enrollment 中转通道巡检异常，详见上一步输出与仓库 .github/proxy-health-log.txt（云端仅覆盖平台侧故障；国内链路请以本机巡检为准）"
+          exit 1
